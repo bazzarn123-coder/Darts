@@ -225,8 +225,29 @@
             aspect-ratio: 1 / 1;
             border-radius: 50%;
             overflow: hidden;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            box-shadow:
+                0 18px 42px rgba(0, 0, 0, 0.78),
+                0 0 0 3px rgba(255, 255, 255, 0.08);
+            transition: box-shadow 220ms ease;
+            will-change: transform, box-shadow;
         }
+        .dartboard-wrapper.big-hit-glow {
+            box-shadow:
+                0 22px 48px rgba(0, 0, 0, 0.85),
+                0 0 24px rgba(255, 215, 0, 0.45);
+        }
+
+        @keyframes boardImpactShake {
+            0%   { transform: translate3d(0, 0, 0); }
+            25%  { transform: translate3d(-3px, 2px, 0); }
+            55%  { transform: translate3d(3px, -2px, 0); }
+            80%  { transform: translate3d(-1.5px, 1px, 0); }
+            100% { transform: translate3d(0, 0, 0); }
+        }
+        .dartboard-wrapper.impact-shake {
+            animation: boardImpactShake 115ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
         #dartboard-canvas {
             width: 100%;
             height: 100%;
@@ -341,7 +362,7 @@
         .toggle-switch { display: flex; align-items: center; font-size: 0.78rem; cursor: pointer; color: #a3c1ad; text-transform: none; letter-spacing: 0; }
         .toggle-switch input { margin-right: 6px; cursor: pointer; }
 
-        /* FULL-SCREEN CANVAS CINEMATIC OVERLAY */
+        /* FULL-SCREEN CINEMATIC MP4 / SPRITE OVERLAY */
         #cinematic-overlay {
             position: fixed;
             inset: 0;
@@ -355,11 +376,33 @@
             z-index: 9999;
             overflow: hidden;
         }
-        #transition-canvas {
-            display: block;
+        #cinematic-video {
+            display: none;
             width: 100vw;
             height: 100vh;
             height: 100dvh;
+            object-fit: cover;
+        }
+        #transition-canvas {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+        }
+        #skip-cinematic-btn {
+            position: absolute;
+            top: max(16px, env(safe-area-inset-top));
+            right: 16px;
+            z-index: 10000;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(15, 20, 30, 0.72);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
         }
     </style>
 </head>
@@ -375,9 +418,10 @@
 
         <div class="settings-card">
             <div class="settings-label">Throw Style</div>
-            <div class="options-grid-2" id="throw-options">
+            <div class="options-grid" id="throw-options">
                 <button class="option-btn selected" data-throw="flick">Press &amp; Flick</button>
                 <button class="option-btn" data-throw="crosshair">Crosshair</button>
+                <button class="option-btn" data-throw="orbit">Orbit &amp; Line</button>
             </div>
         </div>
 
@@ -418,9 +462,11 @@
         <button class="start-btn" id="start-game-btn">START GAME</button>
     </div>
 
-    <!-- CANVAS CINEMATIC OVERLAY -->
+    <!-- CINEMATIC MP4 / SPRITE OVERLAY -->
     <div id="cinematic-overlay">
+        <video id="cinematic-video" playsinline preload="auto"></video>
         <canvas id="transition-canvas"></canvas>
+        <button id="skip-cinematic-btn" type="button">Tap to Skip</button>
     </div>
 
     <header>
@@ -458,7 +504,7 @@
                 <div class="side-box-val" id="p1-side-val">0</div>
             </div>
 
-            <div class="dartboard-wrapper">
+            <div class="dartboard-wrapper" id="dartboard-wrapper">
                 <canvas id="dartboard-canvas" width="680" height="680"></canvas>
             </div>
 
@@ -632,9 +678,29 @@
 
     <script>
         const SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+        // Logical board resolution (kept at 680x680 so all existing geometry & hit math stays exact)
+        const BOARD_SIZE = 680;
+        const BOARD_HALF = BOARD_SIZE / 2;
+
+        // Crisp MP4 Clips — drop your .mp4 files in whenever you're ready; missing files skip cleanly
+        const CINEMATIC_CLIPS = {
+            aiTurn: 'ai-turn.mp4',
+            max180: 'celebrate-180.mp4',
+            matchWin: 'celebrate-win.mp4'
+        };
+
+        // Pacing & breathing-room timings (ms)
+        const TIMING = {
+            dartFlightMs: 310,
+            betweenDartsMs: 420,
+            endOfTurnPauseMs: 1550,
+            aiScoreReadPauseMs: 1750,
+            aiAimDelayMs: 650
+        };
         
         let gameState = {
-            throwStyle: 'flick', // 'flick' or 'crosshair'
+            throwStyle: 'flick', // 'flick', 'crosshair', or 'orbit'
             mode: '1p',
             difficulty: 'normal',
             p1Name: 'Player 1',
@@ -659,8 +725,8 @@
             active: false,
             startTime: 0,
             duration: 2400,
-            targetX: 340,
-            targetY: 340,
+            targetX: BOARD_HALF,
+            targetY: BOARD_HALF,
             scale: 1,
             rotation: 0
         };
@@ -676,30 +742,35 @@
             currY: 0
         };
 
-        // Two-step Crosshair aim state
+        // Crosshair + Orbit-and-Diameter aim state
         let aimState = {
-            phase: 'x', // 'x', 'y', 'idle'
+            phase: 'x', // 'x', 'y', 'circumference', 'diameter', 'idle'
             lockedX: null,
             lockedY: null,
+            orbitAngle: -Math.PI / 2,
+            lockedOrbitAngle: null,
+            diameterProgress: 0.5, // oscillates along diameter chord through target sector
             phaseStartTime: performance.now(),
             angularVelocity: 3.0,
+            orbitSpeed: 2.25,
+            diameterSpeed: 2.65,
             angle: 0
         };
 
         // In-flight 3D perspective dart animation state
         let flightAnim = {
             active: false,
-            startX: 340,
+            startX: BOARD_HALF,
             startY: 600,
-            targetX: 340,
-            targetY: 340,
+            targetX: BOARD_HALF,
+            targetY: BOARD_HALF,
             startTime: 0,
-            duration: 240,
+            duration: TIMING.dartFlightMs,
             player: 1,
             onComplete: null
         };
 
-        // Canvas Sprite Configuration (5x20 Grid, Exactly 100 Even Frames with Padding Support)
+        // Fallback Canvas Sprite Configuration (used only if ai-turn.mp4 isn't present yet)
         let spriteData = {
             img: null,
             loaded: false,
@@ -724,10 +795,21 @@
             });
         }
 
+        function getDefaultAimPhase() {
+            if (gameState.throwStyle === 'crosshair') return 'x';
+            if (gameState.throwStyle === 'orbit') return 'circumference';
+            return 'idle';
+        }
+
         function resetAimPhase(newPhase) {
             aimState.phase = newPhase;
             aimState.phaseStartTime = performance.now();
             aimState.angle = 0;
+            if (newPhase === 'circumference') {
+                aimState.lockedOrbitAngle = null;
+            } else if (newPhase === 'diameter') {
+                aimState.diameterProgress = 0.5;
+            }
         }
 
         function resetThrowStates() {
@@ -737,7 +819,9 @@
             flightAnim.onComplete = null;
             aimState.lockedX = null;
             aimState.lockedY = null;
-            resetAimPhase(gameState.throwStyle === 'crosshair' ? 'x' : 'idle');
+            aimState.lockedOrbitAngle = null;
+            aimState.diameterProgress = 0.5;
+            resetAimPhase(getDefaultAimPhase());
         }
 
         let peer = null;
@@ -767,11 +851,24 @@
             winCamera.active = false;
             winCamera.scale = 1;
             winCamera.rotation = 0;
-            winCamera.targetX = canvas.width / 2;
-            winCamera.targetY = canvas.height / 2;
+            winCamera.targetX = BOARD_HALF;
+            winCamera.targetY = BOARD_HALF;
             if (winOverlayTimeout) {
                 clearTimeout(winOverlayTimeout);
                 winOverlayTimeout = null;
+            }
+        }
+
+        function triggerImpactJuice(isBigHit) {
+            const wrapper = document.getElementById('dartboard-wrapper');
+            if (!wrapper) return;
+            wrapper.classList.remove('impact-shake');
+            void wrapper.offsetWidth;
+            wrapper.classList.add('impact-shake');
+
+            if (isBigHit) {
+                wrapper.classList.add('big-hit-glow');
+                setTimeout(() => wrapper.classList.remove('big-hit-glow'), 240);
             }
         }
 
@@ -842,11 +939,11 @@
 
             if (type === 'whoosh') {
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(220, audioCtx.currentTime);
-                osc.frequency.exponentialRampToValueAtTime(520, audioCtx.currentTime + 0.14);
+                osc.frequency.setValueAtTime(210, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(510, audioCtx.currentTime + 0.16);
                 gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.14);
-                osc.start(); osc.stop(audioCtx.currentTime + 0.14);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.16);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.16);
             } else if (type === 'hit') {
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(120, audioCtx.currentTime);
@@ -947,8 +1044,18 @@
 
         const canvas = document.getElementById('dartboard-canvas');
         const ctx = canvas.getContext('2d');
+        const BOARD_DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        function setupCrispBoardCanvas() {
+            canvas.width = Math.round(BOARD_SIZE * BOARD_DPR);
+            canvas.height = Math.round(BOARD_SIZE * BOARD_DPR);
+            ctx.setTransform(BOARD_DPR, 0, 0, BOARD_DPR, 0, 0);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        }
 
         window.addEventListener('load', () => {
+            setupCrispBoardCanvas();
             checkSpriteAsset();
             initCorkTextures();
             startRenderLoop();
@@ -959,6 +1066,8 @@
                 document.querySelectorAll('#throw-options .option-btn').forEach(b => b.classList.remove('selected'));
                 e.currentTarget.classList.add('selected');
                 gameState.throwStyle = e.currentTarget.dataset.throw;
+                resetAimPhase(getDefaultAimPhase());
+                updateUI();
             });
         });
 
@@ -1032,17 +1141,32 @@
 
         function getCanvasCoords(e) {
             const rect = canvas.getBoundingClientRect();
-            const scaleX = canvas.width / rect.width;
-            const scaleY = canvas.height / rect.height;
+            const scaleX = BOARD_SIZE / rect.width;
+            const scaleY = BOARD_SIZE / rect.height;
             return {
                 x: (e.clientX - rect.left) * scaleX,
                 y: (e.clientY - rect.top) * scaleY
             };
         }
 
+        /**
+         * Computes a point along the diameter chord passing through the locked circumference angle,
+         * sweeping from near the outer double ring on one side through the center toward the far ring.
+         */
+        function getDiameterPoint(angleRad, progress01) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+            const chordRadius = 242; // spans from -242 to +242 along the locked direction
+            const signedDist = (progress01 * 2 - 1) * chordRadius;
+            return {
+                x: cx + Math.cos(angleRad) * signedDist,
+                y: cy + Math.sin(angleRad) * signedDist
+            };
+        }
+
         function computeFlickLanding(startX, startY, endX, endY, totalMs) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
             const dx = endX - startX;
             const dy = endY - startY;
             const upDist = -dy;
@@ -1082,8 +1206,8 @@
             if (!canLocalPlayerThrow()) return;
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
 
             if (gameState.throwStyle === 'crosshair') {
                 const range = 290;
@@ -1105,6 +1229,24 @@
                     }
 
                     launchDartThrow(cx, cy + 280, tx, ty);
+                }
+                return;
+            }
+
+            if (gameState.throwStyle === 'orbit') {
+                if (aimState.phase === 'circumference') {
+                    aimState.lockedOrbitAngle = aimState.orbitAngle;
+                    resetAimPhase('diameter');
+                    updateUI();
+                } else if (aimState.phase === 'diameter') {
+                    const pt = getDiameterPoint(aimState.lockedOrbitAngle, aimState.diameterProgress);
+                    resetAimPhase('idle');
+
+                    if (gameState.mode === 'online' && peerConn) {
+                        peerConn.send({ type: 'THROW', x: pt.x, y: pt.y, sx: cx, sy: cy + 280 });
+                    }
+
+                    launchDartThrow(cx, cy + 280, pt.x, pt.y);
                 }
                 return;
             }
@@ -1319,9 +1461,17 @@
                 }
                 gameState.clockLastTick = currentTime;
 
-                if (!gameState.won && gameState.throwStyle === 'crosshair' && (aimState.phase === 'x' || aimState.phase === 'y')) {
+                if (!gameState.won && canLocalPlayerThrow()) {
                     const phaseElapsedSec = (currentTime - aimState.phaseStartTime) / 1000;
-                    aimState.angle = phaseElapsedSec * aimState.angularVelocity;
+                    if (gameState.throwStyle === 'crosshair' && (aimState.phase === 'x' || aimState.phase === 'y')) {
+                        aimState.angle = phaseElapsedSec * aimState.angularVelocity;
+                    } else if (gameState.throwStyle === 'orbit') {
+                        if (aimState.phase === 'circumference') {
+                            aimState.orbitAngle = -Math.PI / 2 + phaseElapsedSec * aimState.orbitSpeed;
+                        } else if (aimState.phase === 'diameter') {
+                            aimState.diameterProgress = 0.5 + 0.5 * Math.sin(phaseElapsedSec * aimState.diameterSpeed);
+                        }
+                    }
                 }
 
                 if (flightAnim.active) {
@@ -1398,11 +1548,6 @@
             };
         }
 
-        /**
-         * Renders a true 3D rear-perspective dart looking down the back of the 4-fin X-flight
-         * toward the shaft, brass knurled barrel, and steel point entering the board.
-         * (tipX, tipY) is the exact board impact point; (backX, backY) projects toward the viewer.
-         */
         function drawRearView3DDart(ctx, tipX, tipY, backX, backY, scale, playerNum, isStuck, rollAngle = 0.72) {
             const pal = getDartPalette(playerNum);
             const vx = backX - tipX;
@@ -1419,7 +1564,7 @@
 
             ctx.save();
 
-            // 1. Cast shadow on the sisal board surface (light coming from upper-left)
+            // 1. Cast shadow on the sisal board surface
             ctx.save();
             const shOffX = 16 * scale;
             const shOffY = 22 * scale;
@@ -1444,7 +1589,7 @@
                 ctx.fill();
             }
 
-            // 3. Tapered Steel Point (furthest away, smallest perspective scale)
+            // 3. Tapered Steel Point
             const tTipEnd = isStuck ? 0.16 : 0.22;
             const pTipBase = ptAt(tTipEnd);
             const tipHalfW = 2.1 * scale;
@@ -1464,7 +1609,7 @@
             ctx.closePath();
             ctx.fill();
 
-            // 4. Foreshortened Knurled Brass Barrel (expands toward camera in perspective)
+            // 4. Foreshortened Knurled Brass Barrel
             const tBarrelStart = tTipEnd;
             const tBarrelEnd = 0.56;
             const bStart = ptAt(tBarrelStart);
@@ -1492,7 +1637,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Elliptical machined grip rings wrapped around the 3D barrel
             ctx.strokeStyle = 'rgba(38, 28, 10, 0.72)';
             ctx.lineWidth = 1.25 * scale;
             [0.24, 0.30, 0.36, 0.43, 0.49].forEach(tRing => {
@@ -1504,7 +1648,7 @@
                 ctx.stroke();
             });
 
-            // 5. Tapered Gloss-Black Nylon Shaft (rising closer to the camera)
+            // 5. Tapered Gloss-Black Nylon Shaft
             const tShaftStart = tBarrelEnd;
             const tShaftEnd = 0.86;
             const sStart = ptAt(tShaftStart);
@@ -1529,12 +1673,11 @@
             ctx.closePath();
             ctx.fill();
 
-            // 6. True 3D Rear-View 4-Blade X-Flight (closest to viewer, large & crisp)
-            const fHubFront = ptAt(0.76); // where flight blades start on the shaft
-            const fHubRear = ptAt(1.0);   // very back tail of the flight closest to player
+            // 6. True 3D Rear-View 4-Blade X-Flight
+            const fHubFront = ptAt(0.76);
+            const fHubRear = ptAt(1.0);
             const finSpan = 31 * scale;
 
-            // Define the 4 perpendicular fins around the dart's roll axis
             const finAngles = [
                 rollAngle,
                 rollAngle + Math.PI * 0.5,
@@ -1542,12 +1685,10 @@
                 rollAngle + Math.PI * 1.5
             ];
 
-            // Sort fins back-to-front by vertical screen projection so overlapping blades occlude properly
             const fins = finAngles.map((ang, i) => {
-                // Perspective-foreshortened radial direction of each fin
                 const dx = Math.cos(ang) * finSpan;
                 const dy = Math.sin(ang) * finSpan * 0.86;
-                const depthScore = Math.sin(ang); // negative = upper/back fin, positive = lower/front fin
+                const depthScore = Math.sin(ang);
                 const colors = [pal.bladeRight, pal.bladeBottom, pal.bladeLeft, pal.bladeTop];
                 return { ang, dx, dy, depthScore, color: colors[i] };
             }).sort((a, b) => a.depthScore - b.depthScore);
@@ -1584,7 +1725,6 @@
                 ctx.fillStyle = fin.color;
                 ctx.fill();
 
-                // Molded aerodynamic ribbing across each flight fin
                 ctx.save();
                 ctx.clip();
                 ctx.strokeStyle = pal.ribColor;
@@ -1598,7 +1738,6 @@
                 }
                 ctx.restore();
 
-                // Crisp rim highlight along the trailing edge of the flight blade
                 ctx.strokeStyle = pal.edgeHighlight;
                 ctx.lineWidth = 1.05 * scale;
                 ctx.globalAlpha = 0.75;
@@ -1615,7 +1754,7 @@
                 ctx.restore();
             });
 
-            // 7. Central X-hub cross & metallic flight protector cap at the very back
+            // 7. Central X-hub cross & metallic flight protector cap
             ctx.strokeStyle = pal.edgeHighlight;
             ctx.lineWidth = 1.5 * scale;
             fins.forEach(fin => {
@@ -1648,11 +1787,9 @@
         }
 
         function drawStuck3DDart(ctx, hitX, hitY, playerNum, tiltAngle, rollAngle, isWinningDart) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
 
-            // Perspective offset: darts sticking into the board protrude toward the viewer (downward/outward)
-            // Higher hits tilt slightly upward toward eye level; lower hits tilt slightly downward
             const normX = (hitX - cx) / 300;
             const normY = (hitY - cy) / 300;
             const backX = hitX + (normX * 14) + Math.sin(tiltAngle) * 28;
@@ -1671,14 +1808,78 @@
             drawRearView3DDart(ctx, hitX, hitY, backX, backY, 0.96, playerNum, true, rollAngle);
         }
 
-        function drawBoard(currentTime = performance.now()) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+        function drawOrbitAimOverlay(ctx, cx, cy) {
+            const orbitRadius = 242;
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Subtle circumference guide ring
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (aimState.phase === 'circumference') {
+                const ox = cx + Math.cos(aimState.orbitAngle) * orbitRadius;
+                const oy = cy + Math.sin(aimState.orbitAngle) * orbitRadius;
+
+                // Radial line from center to moving circumference marker
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(ox, oy);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (aimState.phase === 'diameter' && aimState.lockedOrbitAngle !== null) {
+                const ang = aimState.lockedOrbitAngle;
+                const pStart = {
+                    x: cx - Math.cos(ang) * orbitRadius,
+                    y: cy - Math.sin(ang) * orbitRadius
+                };
+                const pEnd = {
+                    x: cx + Math.cos(ang) * orbitRadius,
+                    y: cy + Math.sin(ang) * orbitRadius
+                };
+
+                // Diameter chord passing through target sector
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(pStart.x, pStart.y);
+                ctx.lineTo(pEnd.x, pEnd.y);
+                ctx.stroke();
+
+                // Moving target marker along the diameter
+                const curPt = getDiameterPoint(ang, aimState.diameterProgress);
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#113328';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBoard(currentTime = performance.now()) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+
+            ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
             ctx.fillStyle = '#080808';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
             ctx.save();
 
@@ -1808,6 +2009,8 @@
 
                         ctx.beginPath(); ctx.arc(aimState.lockedX, currentY, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffd700'; ctx.fill();
                     }
+                } else if (gameState.throwStyle === 'orbit') {
+                    drawOrbitAimOverlay(ctx, cx, cy);
                 } else if (flickState.isDragging) {
                     const tiltAngle = Math.max(-0.4, Math.min(0.4, (flickState.currX - flickState.startX) * 0.0025));
                     drawPerspectiveDart(
@@ -1827,10 +2030,9 @@
                 const ease = 1 - Math.pow(1 - t, 2.2);
 
                 const curX = flightAnim.startX + (flightAnim.targetX - flightAnim.startX) * ease;
-                const arcLift = Math.sin(t * Math.PI) * 32;
+                const arcLift = Math.sin(t * Math.PI) * 34;
                 const curY = flightAnim.startY + (flightAnim.targetY - flightAnim.startY) * ease - arcLift;
 
-                // Foreshorten smoothly from flying dart into embedded rear-view dart
                 const projLen = (112 * (1 - ease)) + (44 * ease);
                 const scale = 1.24 * (1 - ease) + 0.96 * ease;
                 const launchAngle = Math.atan2(
@@ -1859,25 +2061,25 @@
         }
 
         function calculateHit(x, y) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
             const dx = x - cx;
             const dy = y - cy;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
-            if (dist <= 16) return { score: 50, isDouble: true };
-            if (dist <= 38) return { score: 25, isDouble: false };
-            if (dist > 245) return { score: 0, isDouble: false };
+            if (dist <= 16) return { score: 50, isDouble: true, isBigHit: true };
+            if (dist <= 38) return { score: 25, isDouble: false, isBigHit: true };
+            if (dist > 245) return { score: 0, isDouble: false, isBigHit: false };
 
             let angle = Math.atan2(dy, dx) + (Math.PI / 2) + (Math.PI / 20);
             if (angle < 0) angle += Math.PI * 2;
             const sectorIdx = Math.floor((angle % (Math.PI * 2)) / (Math.PI / 10));
             const baseVal = SECTORS[sectorIdx];
 
-            if (dist >= 230 && dist <= 245) return { score: baseVal * 2, isDouble: true };
-            if (dist >= 138 && dist <= 152) return { score: baseVal * 3, isDouble: false };
+            if (dist >= 230 && dist <= 245) return { score: baseVal * 2, isDouble: true, isBigHit: baseVal >= 18 };
+            if (dist >= 138 && dist <= 152) return { score: baseVal * 3, isDouble: false, isBigHit: baseVal >= 18 };
 
-            return { score: baseVal, isDouble: false };
+            return { score: baseVal, isDouble: false, isBigHit: false };
         }
 
         function launchDartThrow(startX, startY, targetX, targetY) {
@@ -1890,7 +2092,7 @@
             flightAnim.targetX = targetX;
             flightAnim.targetY = targetY;
             flightAnim.startTime = performance.now();
-            flightAnim.duration = 230;
+            flightAnim.duration = TIMING.dartFlightMs;
             flightAnim.player = gameState.activePlayer;
             flightAnim.onComplete = () => {
                 throwDart(targetX, targetY);
@@ -1909,7 +2111,6 @@
                 gameState.turnScores[currentP] = 0;
             }
 
-            // Natural 3D tilt & flight rotation for each thrown dart
             const naturalTilt = -0.18 + (Math.random() - 0.5) * 0.28;
             const naturalRoll = 0.55 + Math.random() * 0.65;
             gameState.thrownDarts.push({ x, y, p: currentP, tilt: naturalTilt, roll: naturalRoll });
@@ -1920,6 +2121,7 @@
 
             if (nextScore < 0 || nextScore === 1 || (nextScore === 0 && !isDouble)) {
                 playSound('bust');
+                triggerImpactJuice(false);
                 gameState.scores[currentP] = gameState.turnStartScores[currentP];
                 gameState.turnScore = 0;
                 gameState.turnScores[currentP] = 0;
@@ -1936,11 +2138,12 @@
                 setTimeout(() => {
                     gameState.isAnimating = false;
                     switchTurn();
-                }, 1100);
+                }, TIMING.endOfTurnPauseMs);
                 return;
             }
 
             playSound('hit');
+            triggerImpactJuice(hit.isBigHit);
             gameState.scores[currentP] = nextScore;
             gameState.turnScore += score;
             gameState.turnScores[currentP] += score;
@@ -1966,27 +2169,48 @@
                 document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
 
                 winOverlayTimeout = setTimeout(() => {
-                    document.getElementById('win-overlay').classList.add('show');
-                }, 2700);
+                    playCinematicVideo(CINEMATIC_CLIPS.matchWin, false, () => {
+                        document.getElementById('win-overlay').classList.add('show');
+                    });
+                }, 2500);
 
                 gameState.isAnimating = false;
                 return;
             }
 
-            setTimeout(() => {
-                gameState.isAnimating = false;
+            const continueAfterShot = () => {
                 if (gameState.dartsLeft <= 0) {
-                    switchTurn();
+                    // Pause so the player can read the 3-dart score built up before clearing & switching
+                    const turnTotalBuilt = gameState.turnScores[currentP];
+                    const activeName = currentP === 1 ? gameState.p1Name : gameState.p2Name;
+                    document.getElementById('turn-status-text').innerText = `${activeName} scored ${turnTotalBuilt} — nice!`;
+                    const pauseMs = (gameState.mode === '1p' && currentP === 2)
+                        ? TIMING.aiScoreReadPauseMs
+                        : TIMING.endOfTurnPauseMs;
+
+                    setTimeout(() => {
+                        gameState.isAnimating = false;
+                        switchTurn();
+                    }, pauseMs);
                 } else {
+                    gameState.isAnimating = false;
                     aimState.lockedX = null;
                     aimState.lockedY = null;
-                    resetAimPhase(gameState.throwStyle === 'crosshair' ? 'x' : 'idle');
+                    resetAimPhase(getDefaultAimPhase());
                     updateUI();
                     if (gameState.mode === '1p' && gameState.activePlayer === 2) {
                         triggerAITurn();
                     }
                 }
-            }, 350);
+            };
+
+            if (gameState.turnScore === 180) {
+                setTimeout(() => {
+                    playCinematicVideo(CINEMATIC_CLIPS.max180, false, continueAfterShot);
+                }, 320);
+            } else {
+                setTimeout(continueAfterShot, TIMING.betweenDartsMs);
+            }
         }
 
         function switchTurn() {
@@ -2008,8 +2232,8 @@
         }
 
         function getTargetCoordinates(sectorNum, ringType) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
 
             if (ringType === 'BULL') return { x: cx, y: cy };
             if (ringType === '25') return { x: cx + 25, y: cy };
@@ -2058,26 +2282,93 @@
             return getTargetCoordinates(20, 'T');
         }
 
-        function startAITurn() {
-            if (gameState.won || gameState.activePlayer !== 2) return;
-
+        /**
+         * Plays a crisp hardware-accelerated .mp4 video clip with tap-to-skip.
+         * If the .mp4 isn't found yet, skips cleanly (or uses sprite fallback on AI turn).
+         */
+        function playCinematicVideo(videoSrc, fallbackToSprite, onComplete) {
             const overlay = document.getElementById('cinematic-overlay');
-            overlay.style.display = 'flex';
-            document.getElementById('turn-status-text').innerText = `${gameState.p2Name} is stepping up...`;
-
+            const video = document.getElementById('cinematic-video');
             const tCanvas = document.getElementById('transition-canvas');
-            const tCtx = tCanvas.getContext('2d');
+            const skipBtn = document.getElementById('skip-cinematic-btn');
 
-            const dpr = window.devicePixelRatio || 1;
+            if (!videoSrc || !overlay || !video) {
+                if (typeof onComplete === 'function') onComplete();
+                return;
+            }
+
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                video.style.display = 'none';
+                overlay.style.display = 'none';
+                cleanup();
+                if (typeof onComplete === 'function') onComplete();
+            };
+
+            const onEnded = () => finish();
+            const onSkip = (e) => {
+                e.stopPropagation();
+                finish();
+            };
+            const onError = () => {
+                if (done) return;
+                done = true;
+                video.style.display = 'none';
+                cleanup();
+                if (fallbackToSprite) {
+                    runSpriteFallback(overlay, tCanvas, onComplete);
+                } else {
+                    overlay.style.display = 'none';
+                    if (typeof onComplete === 'function') onComplete();
+                }
+            };
+
+            function cleanup() {
+                video.removeEventListener('ended', onEnded);
+                video.removeEventListener('error', onError);
+                skipBtn?.removeEventListener('click', onSkip);
+                overlay.removeEventListener('click', onSkip);
+            }
+
+            tCanvas.style.display = 'none';
+            video.style.display = 'block';
+            overlay.style.display = 'flex';
+
+            video.src = videoSrc;
+            video.muted = !gameState.soundEnabled;
+            video.currentTime = 0;
+
+            video.addEventListener('ended', onEnded, { once: true });
+            video.addEventListener('error', onError, { once: true });
+            skipBtn?.addEventListener('click', onSkip, { once: true });
+            overlay.addEventListener('click', onSkip, { once: true });
+
+            const p = video.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {
+                    video.muted = true;
+                    video.play().catch(onError);
+                });
+            }
+        }
+
+        function runSpriteFallback(overlay, tCanvas, onComplete) {
+            const tCtx = tCanvas.getContext('2d');
+            const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
             const vw = window.innerWidth;
             const vh = window.innerHeight;
 
+            tCanvas.style.display = 'block';
             tCanvas.width = Math.round(vw * dpr);
             tCanvas.height = Math.round(vh * dpr);
             tCanvas.style.width = `${vw}px`;
             tCanvas.style.height = `${vh}px`;
-
-            tCtx.scale(dpr, dpr);
+            tCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             if (!spriteData.loaded || !spriteData.img) {
                 const tempImg = new Image();
@@ -2086,20 +2377,32 @@
                     spriteData.loaded = true;
                     spriteData.cellW = tempImg.naturalWidth / spriteData.cols;
                     spriteData.cellH = tempImg.naturalHeight / spriteData.rows;
-                    runRequestAnimationFrameSequence(overlay, tCtx, vw, vh);
+                    runRequestAnimationFrameSequence(overlay, tCtx, vw, vh, onComplete);
                 };
                 tempImg.onerror = () => {
+                    tCanvas.style.display = 'none';
                     overlay.style.display = 'none';
-                    triggerAITurn();
+                    if (typeof onComplete === 'function') onComplete();
                 };
                 tempImg.src = 'dart_throw_sprite_sheet.png';
                 return;
             }
 
-            runRequestAnimationFrameSequence(overlay, tCtx, vw, vh);
+            runRequestAnimationFrameSequence(overlay, tCtx, vw, vh, onComplete);
         }
 
-        function runRequestAnimationFrameSequence(overlay, tCtx, vw, vh) {
+        function startAITurn() {
+            if (gameState.won || gameState.activePlayer !== 2) return;
+            document.getElementById('turn-status-text').innerText = `${gameState.p2Name} is stepping up...`;
+
+            playCinematicVideo(CINEMATIC_CLIPS.aiTurn, true, () => {
+                if (!gameState.won && gameState.activePlayer === 2) {
+                    triggerAITurn();
+                }
+            });
+        }
+
+        function runRequestAnimationFrameSequence(overlay, tCtx, vw, vh, onComplete) {
             const totalDuration = 3500;
             const totalFrames = spriteData.totalFrames; 
             const startTime = performance.now();
@@ -2148,10 +2451,9 @@
                 if (progress < 1) {
                     requestAnimationFrame(stepAnimation);
                 } else {
+                    document.getElementById('transition-canvas').style.display = 'none';
                     overlay.style.display = 'none';
-                    if (!gameState.won && gameState.activePlayer === 2) {
-                        triggerAITurn();
-                    }
+                    if (typeof onComplete === 'function') onComplete();
                 }
             }
 
@@ -2181,7 +2483,7 @@
                 const x = target.x + randSpread();
                 const y = target.y + randSpread();
                 launchDartThrow(340, 640, x, y);
-            }, 600);
+            }, TIMING.aiAimDelayMs);
         }
 
         function updateUI() {
@@ -2234,6 +2536,12 @@
                     document.getElementById('turn-status-text').innerText = `${currentPName}: Tap for HORIZONTAL aim!`;
                 } else if (aimState.phase === 'y') {
                     document.getElementById('turn-status-text').innerText = `${currentPName}: Tap for HEIGHT & throw!`;
+                }
+            } else if (gameState.throwStyle === 'orbit') {
+                if (aimState.phase === 'circumference') {
+                    document.getElementById('turn-status-text').innerText = `${currentPName}: Tap to lock NUMBER on ring!`;
+                } else if (aimState.phase === 'diameter') {
+                    document.getElementById('turn-status-text').innerText = `${currentPName}: Tap along DIAMETER to throw!`;
                 }
             } else {
                 document.getElementById('turn-status-text').innerText = `${currentPName}: Press, swipe & flick up to throw!`;
