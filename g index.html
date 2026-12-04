@@ -58,37 +58,38 @@
             background-repeat: no-repeat;
             z-index: 1000;
             display: flex; flex-direction: column; justify-content: center; align-items: center;
-            padding: 16px; transition: opacity 0.35s ease; overflow-y: auto;
+            padding: 14px 16px; transition: opacity 0.35s ease; overflow-y: auto;
         }
         #splash-screen.hidden { opacity: 0; pointer-events: none; }
 
         .splash-title {
-            font-size: 2.2rem; font-weight: 800; letter-spacing: 2px; margin-bottom: 2px;
+            font-size: 2.1rem; font-weight: 800; letter-spacing: 2px; margin-bottom: 2px;
             background: linear-gradient(45deg, #ffd700, #ffaa00);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
             text-shadow: 0 4px 15px rgba(255, 215, 0, 0.3); text-align: center;
         }
-        .splash-subtitle { font-size: 0.85rem; color: #a3c1ad; margin-bottom: 14px; text-align: center; }
+        .splash-subtitle { font-size: 0.82rem; color: #a3c1ad; margin-bottom: 10px; text-align: center; }
 
         .settings-card {
             background: rgba(0, 0, 0, 0.52); border: 1px solid rgba(255, 255, 255, 0.18);
-            border-radius: 14px; padding: 12px 16px; width: 100%; max-width: 360px;
-            margin-bottom: 10px; backdrop-filter: blur(10px);
+            border-radius: 14px; padding: 10px 14px; width: 100%; max-width: 360px;
+            margin-bottom: 8px; backdrop-filter: blur(10px);
         }
-        .settings-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #ffd700; margin-bottom: 7px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;}
+        .settings-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; color: #ffd700; margin-bottom: 6px; font-weight: 700; display: flex; justify-content: space-between; align-items: center;}
 
         .name-input {
             width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.22);
-            color: #fff; padding: 9px 12px; border-radius: 10px; font-size: 0.95rem;
+            color: #fff; padding: 8px 12px; border-radius: 10px; font-size: 0.92rem;
             outline: none; box-sizing: border-box; text-align: center; font-weight: 600;
         }
         .name-input:focus { border-color: #ffd700; }
 
         .options-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .options-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 
         .option-btn {
             background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.2);
-            color: #fff; padding: 9px 4px; border-radius: 10px; font-size: 0.74rem;
+            color: #fff; padding: 8px 4px; border-radius: 10px; font-size: 0.74rem;
             font-weight: 700; cursor: pointer; transition: transform 0.12s, background 0.2s, border-color 0.2s; text-align: center;
         }
         .option-btn:active { transform: scale(0.96); }
@@ -98,15 +99,15 @@
         }
 
         #online-controls {
-            margin-top: 10px; display: none; flex-direction: column; gap: 8px;
+            margin-top: 8px; display: none; flex-direction: column; gap: 6px;
         }
         #online-controls.active { display: flex; }
 
         .start-btn {
             background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%); color: #113328;
-            border: none; width: 100%; max-width: 360px; padding: 13px; border-radius: 12px;
-            font-size: 1.05rem; font-weight: 800; letter-spacing: 1px; cursor: pointer;
-            box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4); margin-top: 6px;
+            border: none; width: 100%; max-width: 360px; padding: 12px; border-radius: 12px;
+            font-size: 1.02rem; font-weight: 800; letter-spacing: 1px; cursor: pointer;
+            box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4); margin-top: 4px;
             transition: transform 0.12s;
         }
         .start-btn:active { transform: scale(0.97); }
@@ -224,8 +225,29 @@
             aspect-ratio: 1 / 1;
             border-radius: 50%;
             overflow: hidden;
-            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+            box-shadow:
+                0 18px 42px rgba(0, 0, 0, 0.78),
+                0 0 0 3px rgba(255, 255, 255, 0.08);
+            transition: box-shadow 220ms ease;
+            will-change: transform, box-shadow;
         }
+        .dartboard-wrapper.big-hit-glow {
+            box-shadow:
+                0 22px 48px rgba(0, 0, 0, 0.85),
+                0 0 24px rgba(255, 215, 0, 0.45);
+        }
+
+        @keyframes boardImpactShake {
+            0%   { transform: translate3d(0, 0, 0); }
+            25%  { transform: translate3d(-3px, 2px, 0); }
+            55%  { transform: translate3d(3px, -2px, 0); }
+            80%  { transform: translate3d(-1.5px, 1px, 0); }
+            100% { transform: translate3d(0, 0, 0); }
+        }
+        .dartboard-wrapper.impact-shake {
+            animation: boardImpactShake 115ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
         #dartboard-canvas {
             width: 100%;
             height: 100%;
@@ -276,10 +298,10 @@
         }
 
         .custom-dart-svg {
-            width: 22px;
-            height: 68px;
+            width: 24px;
+            height: 70px;
             transition: transform 0.25s ease, opacity 0.25s ease;
-            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.6));
+            filter: drop-shadow(0 5px 7px rgba(0,0,0,0.75));
         }
 
         .custom-dart-svg.inactive {
@@ -299,9 +321,9 @@
             .stat-label { font-size: 0.7rem; }
             .icon-btn { width: 38px; height: 38px; font-size: 1.1rem; }
 
-            .splash-title { font-size: 3rem; }
-            .settings-card { max-width: 440px; padding: 16px 22px; }
-            .start-btn { max-width: 440px; font-size: 1.15rem; padding: 15px; }
+            .splash-title { font-size: 2.9rem; }
+            .settings-card { max-width: 440px; padding: 14px 20px; }
+            .start-btn { max-width: 440px; font-size: 1.12rem; padding: 14px; }
 
             .scoreboard-container { max-width: 620px; padding: 8px 18px; gap: 12px; border-radius: 16px; }
             .p-name { font-size: 0.95rem; }
@@ -316,14 +338,14 @@
                 width: min(92vw, 58vh, 660px);
                 height: min(92vw, 58vh, 660px);
             }
-            .custom-dart-svg { width: 28px; height: 88px; }
+            .custom-dart-svg { width: 30px; height: 88px; }
             .rack-title { font-size: 0.75rem; }
             .turn-status { font-size: 1.05rem; padding: 8px 24px; }
 
             #online-chat-container { max-width: 620px; padding: 8px 14px; }
             #chat-messages { font-size: 0.85rem; height: 22px; }
             #chat-input-field { font-size: 0.85rem; padding: 8px 12px; }
-            .option-btn { font-size: 0.85rem; padding: 11px 6px; }
+            .option-btn { font-size: 0.84rem; padding: 10px 6px; }
         }
 
         #win-overlay {
@@ -340,7 +362,7 @@
         .toggle-switch { display: flex; align-items: center; font-size: 0.78rem; cursor: pointer; color: #a3c1ad; text-transform: none; letter-spacing: 0; }
         .toggle-switch input { margin-right: 6px; cursor: pointer; }
 
-        /* FULL-SCREEN CANVAS CINEMATIC OVERLAY */
+        /* FULL-SCREEN CINEMATIC MP4 OVERLAY */
         #cinematic-overlay {
             position: fixed;
             inset: 0;
@@ -354,11 +376,27 @@
             z-index: 9999;
             overflow: hidden;
         }
-        #transition-canvas {
-            display: block;
+        #cinematic-video {
+            display: none;
             width: 100vw;
             height: 100vh;
             height: 100dvh;
+            object-fit: cover;
+        }
+        #skip-cinematic-btn {
+            position: absolute;
+            top: max(16px, env(safe-area-inset-top));
+            right: 16px;
+            z-index: 10000;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(15, 20, 30, 0.72);
+            color: #ffffff;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
         }
     </style>
 </head>
@@ -370,6 +408,15 @@
         <div class="settings-card">
             <div class="settings-label">Your Name</div>
             <input type="text" id="player-name-input" class="name-input" value="Player 1" maxlength="12" placeholder="Enter Name">
+        </div>
+
+        <div class="settings-card">
+            <div class="settings-label">Throw Style</div>
+            <div class="options-grid" id="throw-options">
+                <button class="option-btn selected" data-throw="flick">Press &amp; Flick</button>
+                <button class="option-btn" data-throw="crosshair">Crosshair</button>
+                <button class="option-btn" data-throw="orbit">Orbit &amp; Line</button>
+            </div>
         </div>
 
         <div class="settings-card">
@@ -400,7 +447,7 @@
 
         <div class="settings-card">
             <div class="settings-label">Target Score</div>
-            <div class="options-grid" id="score-options" style="grid-template-columns: repeat(2, 1fr);">
+            <div class="options-grid-2" id="score-options">
                 <button class="option-btn selected" data-target="301">301</button>
                 <button class="option-btn" data-target="501">501</button>
             </div>
@@ -409,9 +456,10 @@
         <button class="start-btn" id="start-game-btn">START GAME</button>
     </div>
 
-    <!-- CANVAS CINEMATIC OVERLAY -->
+    <!-- CINEMATIC MP4 OVERLAY -->
     <div id="cinematic-overlay">
-        <canvas id="transition-canvas"></canvas>
+        <video id="cinematic-video" playsinline muted preload="auto"></video>
+        <button id="skip-cinematic-btn" type="button">Tap to Skip</button>
     </div>
 
     <header>
@@ -449,7 +497,7 @@
                 <div class="side-box-val" id="p1-side-val">0</div>
             </div>
 
-            <div class="dartboard-wrapper">
+            <div class="dartboard-wrapper" id="dartboard-wrapper">
                 <canvas id="dartboard-canvas" width="680" height="680"></canvas>
             </div>
 
@@ -461,56 +509,90 @@
 
         <div class="bottom-darts-container">
             <div class="dart-rack">
-                <div class="rack-title" id="p1-rack-label" style="color: #ff3333;">PLAYER 1</div>
+                <div class="rack-title" id="p1-rack-label" style="color: #ff4d4d;">PLAYER 1</div>
                 <div class="rack-darts">
-                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#ff1a1a"/>
-                        <path d="M 20 0 L 20 40" stroke="#990000" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#8f0e0e"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#c91818"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#b81414"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#redFlightGrad)" stroke="#5c0606" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#ff7a7a" stroke-width="1.2" opacity="0.85"/>
                     </svg>
-                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#ff1a1a"/>
-                        <path d="M 20 0 L 20 40" stroke="#990000" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#8f0e0e"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#c91818"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#b81414"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#redFlightGrad)" stroke="#5c0606" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#ff7a7a" stroke-width="1.2" opacity="0.85"/>
                     </svg>
-                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#ff1a1a"/>
-                        <path d="M 20 0 L 20 40" stroke="#990000" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p1-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#8f0e0e"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#c91818"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#b81414"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#redFlightGrad)" stroke="#5c0606" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#ff7a7a" stroke-width="1.2" opacity="0.85"/>
                     </svg>
                 </div>
             </div>
 
             <svg width="0" height="0" style="position:absolute;">
                 <defs>
-                    <linearGradient id="tungstenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                        <stop offset="0%" stop-color="#888888" />
-                        <stop offset="50%" stop-color="#ffffff" />
-                        <stop offset="100%" stop-color="#555555" />
+                    <linearGradient id="steelTipGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#6e767e" />
+                        <stop offset="45%" stop-color="#f0f4f8" />
+                        <stop offset="100%" stop-color="#484e54" />
+                    </linearGradient>
+                    <linearGradient id="brassBarrelGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#6e5a30" />
+                        <stop offset="30%" stop-color="#d4bd82" />
+                        <stop offset="50%" stop-color="#f7e7b4" />
+                        <stop offset="80%" stop-color="#a68d53" />
+                        <stop offset="100%" stop-color="#524220" />
+                    </linearGradient>
+                    <linearGradient id="blackShaftGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#0b0b0b" />
+                        <stop offset="40%" stop-color="#4a4a4a" />
+                        <stop offset="100%" stop-color="#050505" />
+                    </linearGradient>
+                    <linearGradient id="redFlightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#ff3b3b" />
+                        <stop offset="50%" stop-color="#cc1414" />
+                        <stop offset="100%" stop-color="#7a0808" />
+                    </linearGradient>
+                    <linearGradient id="blueFlightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#38caff" />
+                        <stop offset="50%" stop-color="#0084c7" />
+                        <stop offset="100%" stop-color="#00446b" />
                     </linearGradient>
                 </defs>
             </svg>
@@ -518,50 +600,62 @@
             <div class="dart-rack">
                 <div class="rack-title" id="p2-rack-label" style="color: #00bfff;">AI</div>
                 <div class="rack-darts">
-                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#00bfff"/>
-                        <path d="M 20 0 L 20 40" stroke="#005b99" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#005282"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#007ab8"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#006aa3"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#blueFlightGrad)" stroke="#003554" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#8ce0ff" stroke-width="1.2" opacity="0.85"/>
                     </svg>
-                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#00bfff"/>
-                        <path d="M 20 0 L 20 40" stroke="#005b99" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#005282"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#007ab8"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#006aa3"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#blueFlightGrad)" stroke="#003554" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#8ce0ff" stroke-width="1.2" opacity="0.85"/>
                     </svg>
-                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 40 160">
-                        <path d="M 20 160 L 17 115 L 23 115 Z" fill="#777777"/>
-                        <path d="M 16 115 L 24 115 L 22 55 L 18 55 Z" fill="url(#tungstenGrad)"/>
-                        <line x1="16" y1="100" x2="24" y2="100" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="90" x2="24" y2="90" stroke="#333" stroke-width="1.5"/>
-                        <line x1="16" y1="80" x2="24" y2="80" stroke="#333" stroke-width="1.5"/>
-                        <line x1="17" y1="70" x2="23" y2="70" stroke="#333" stroke-width="1.5"/>
-                        <rect x="18.5" y="22" width="3" height="33" fill="#111"/>
-                        <circle cx="20" cy="40" r="3" fill="none" stroke="#ddd" stroke-width="1"/>
-                        <path d="M 20 40 L 12 30 L 2 18 L 2 6 L 10 0 L 30 0 L 38 6 L 38 18 L 28 30 Z" fill="#00bfff"/>
-                        <path d="M 20 0 L 20 40" stroke="#005b99" stroke-width="1.5"/>
-                        <path d="M 12 30 L 20 22 L 28 30" fill="none" stroke="rgba(0,0,0,0.15)" stroke-width="1.5"/>
+                    <svg class="custom-dart-svg p2-dart" viewBox="0 0 50 165">
+                        <path d="M 25 162 L 22.8 118 L 27.2 118 Z" fill="url(#steelTipGrad)"/>
+                        <path d="M 20 118 C 19.5 100, 19.5 72, 21.2 58 L 28.8 58 C 30.5 72, 30.5 100, 30 118 Z" fill="url(#brassBarrelGrad)"/>
+                        <rect x="20.1" y="106" width="9.8" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="99" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20" y="92" width="10" height="2.2" fill="#4a3918" opacity="0.7"/>
+                        <rect x="20.2" y="81" width="9.6" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.5" y="74" width="9" height="2" fill="#4a3918" opacity="0.65"/>
+                        <rect x="20.8" y="67" width="8.4" height="2" fill="#4a3918" opacity="0.65"/>
+                        <path d="M 22 58 L 23.4 26 L 26.6 26 L 28 58 Z" fill="url(#blackShaftGrad)"/>
+                        <path d="M 23.5 42 L 7 32 C 4 24, 5 12, 13 7 L 24 22 Z" fill="#005282"/>
+                        <path d="M 26.5 42 L 43 32 C 46 24, 45 12, 37 7 L 26 22 Z" fill="#007ab8"/>
+                        <path d="M 25 26 C 18 14, 19 3, 25 1 C 31 3, 32 14, 25 26 Z" fill="#006aa3"/>
+                        <path d="M 25 46 L 11 33 C 9 20, 14 9, 25 7 C 36 9, 41 20, 39 33 Z" fill="url(#blueFlightGrad)" stroke="#003554" stroke-width="0.9"/>
+                        <path d="M 14 27 Q 25 23 36 27 M 13 21 Q 25 17 37 21 M 16 15 Q 25 11 34 15 M 16 32 Q 25 29 34 32" fill="none" stroke="rgba(0,0,0,0.28)" stroke-width="1"/>
+                        <path d="M 25 7 L 25 46" stroke="#8ce0ff" stroke-width="1.2" opacity="0.85"/>
                     </svg>
                 </div>
             </div>
         </div>
 
-        <div class="turn-status" id="turn-status-text">Tap to lock horizontal aim!</div>
+        <div class="turn-status" id="turn-status-text">Press, swipe &amp; flick upward to throw!</div>
     </div>
 
     <div id="win-overlay">
@@ -577,8 +671,29 @@
 
     <script>
         const SECTORS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+
+        // Logical board resolution (kept at 680x680 so all existing geometry & hit math stays exact)
+        const BOARD_SIZE = 680;
+        const BOARD_HALF = BOARD_SIZE / 2;
+
+        // MP4 clip played before AI takes its 3-dart turn
+        const CINEMATIC_CLIPS = {
+            aiTurn: 'take-shot.mp4',
+            max180: 'celebrate-180.mp4',
+            matchWin: 'celebrate-win.mp4'
+        };
+
+        // Pacing & breathing-room timings (ms)
+        const TIMING = {
+            dartFlightMs: 310,
+            betweenDartsMs: 420,
+            endOfTurnPauseMs: 1550,
+            aiScoreReadPauseMs: 1750,
+            aiAimDelayMs: 650
+        };
         
         let gameState = {
+            throwStyle: 'flick', // 'flick', 'crosshair', or 'orbit'
             mode: '1p',
             difficulty: 'normal',
             p1Name: 'Player 1',
@@ -603,50 +718,78 @@
             active: false,
             startTime: 0,
             duration: 2400,
-            targetX: 340,
-            targetY: 340,
+            targetX: BOARD_HALF,
+            targetY: BOARD_HALF,
             scale: 1,
             rotation: 0
         };
 
+        // Press-Swipe-Flick throw state
+        let flickState = {
+            isDragging: false,
+            pointerId: null,
+            startX: 0,
+            startY: 0,
+            startTime: 0,
+            currX: 0,
+            currY: 0
+        };
+
+        // Crosshair + Orbit-and-Diameter aim state
         let aimState = {
-            phase: 'x',
+            phase: 'x', // 'x', 'y', 'circumference', 'diameter', 'idle'
             lockedX: null,
             lockedY: null,
+            orbitAngle: -Math.PI / 2,
+            lockedOrbitAngle: null,
+            diameterProgress: 0.5,
             phaseStartTime: performance.now(),
             angularVelocity: 3.0,
+            orbitSpeed: 2.25,
+            diameterSpeed: 2.65,
             angle: 0
         };
 
-        // Canvas Sprite Configuration (5x20 Grid, Exactly 100 Even Frames with Padding Support)
-        let spriteData = {
-            img: null,
-            loaded: false,
-            cols: 5,
-            rows: 20,
-            totalFrames: 100,
-            cellW: 240,
-            cellH: 360
+        // In-flight 3D perspective dart animation state
+        let flightAnim = {
+            active: false,
+            startX: BOARD_HALF,
+            startY: 600,
+            targetX: BOARD_HALF,
+            targetY: BOARD_HALF,
+            startTime: 0,
+            duration: TIMING.dartFlightMs,
+            player: 1,
+            onComplete: null
         };
 
-        function checkSpriteAsset() {
-            const candidates = ['dart_throw_sprite_sheet.png', 'ai-transition-sprite.jpeg', 'ai-transition-sprite.jpg'];
-            candidates.forEach(src => {
-                const img = new Image();
-                img.onload = () => {
-                    spriteData.img = img;
-                    spriteData.loaded = true;
-                    spriteData.cellW = img.naturalWidth / spriteData.cols;
-                    spriteData.cellH = img.naturalHeight / spriteData.rows;
-                };
-                img.src = src;
-            });
+        function getDefaultAimPhase() {
+            if (gameState.throwStyle === 'crosshair') return 'x';
+            if (gameState.throwStyle === 'orbit') return 'circumference';
+            return 'idle';
         }
 
         function resetAimPhase(newPhase) {
             aimState.phase = newPhase;
             aimState.phaseStartTime = performance.now();
             aimState.angle = 0;
+            if (newPhase === 'circumference') {
+                aimState.lockedOrbitAngle = null;
+            } else if (newPhase === 'diameter') {
+                aimState.diameterProgress = 0.5;
+            }
+        }
+
+        function resetThrowStates() {
+            flickState.isDragging = false;
+            flickState.pointerId = null;
+            flightAnim.active = false;
+            flightAnim.onComplete = null;
+            aimState.lockedX = null;
+            aimState.lockedY = null;
+            aimState.lockedOrbitAngle = null;
+            aimState.diameterProgress = 0.5;
+            resetAimPhase(getDefaultAimPhase());
         }
 
         let peer = null;
@@ -676,11 +819,24 @@
             winCamera.active = false;
             winCamera.scale = 1;
             winCamera.rotation = 0;
-            winCamera.targetX = canvas.width / 2;
-            winCamera.targetY = canvas.height / 2;
+            winCamera.targetX = BOARD_HALF;
+            winCamera.targetY = BOARD_HALF;
             if (winOverlayTimeout) {
                 clearTimeout(winOverlayTimeout);
                 winOverlayTimeout = null;
+            }
+        }
+
+        function triggerImpactJuice(isBigHit) {
+            const wrapper = document.getElementById('dartboard-wrapper');
+            if (!wrapper) return;
+            wrapper.classList.remove('impact-shake');
+            void wrapper.offsetWidth;
+            wrapper.classList.add('impact-shake');
+
+            if (isBigHit) {
+                wrapper.classList.add('big-hit-glow');
+                setTimeout(() => wrapper.classList.remove('big-hit-glow'), 240);
             }
         }
 
@@ -749,7 +905,14 @@
             osc.connect(gain);
             gain.connect(audioCtx.destination);
 
-            if (type === 'hit') {
+            if (type === 'whoosh') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(210, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(510, audioCtx.currentTime + 0.16);
+                gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.16);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.16);
+            } else if (type === 'hit') {
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(120, audioCtx.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.1);
@@ -849,11 +1012,30 @@
 
         const canvas = document.getElementById('dartboard-canvas');
         const ctx = canvas.getContext('2d');
+        const BOARD_DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+
+        function setupCrispBoardCanvas() {
+            canvas.width = Math.round(BOARD_SIZE * BOARD_DPR);
+            canvas.height = Math.round(BOARD_SIZE * BOARD_DPR);
+            ctx.setTransform(BOARD_DPR, 0, 0, BOARD_DPR, 0, 0);
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+        }
 
         window.addEventListener('load', () => {
-            checkSpriteAsset();
+            setupCrispBoardCanvas();
             initCorkTextures();
-            startAimingLoop();
+            startRenderLoop();
+        });
+
+        document.querySelectorAll('#throw-options .option-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#throw-options .option-btn').forEach(b => b.classList.remove('selected'));
+                e.currentTarget.classList.add('selected');
+                gameState.throwStyle = e.currentTarget.dataset.throw;
+                resetAimPhase(getDefaultAimPhase());
+                updateUI();
+            });
         });
 
         document.querySelectorAll('#mode-options .option-btn').forEach(btn => {
@@ -924,33 +1106,179 @@
             inputField.value = '';
         }
 
+        function getCanvasCoords(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = BOARD_SIZE / rect.width;
+            const scaleY = BOARD_SIZE / rect.height;
+            return {
+                x: (e.clientX - rect.left) * scaleX,
+                y: (e.clientY - rect.top) * scaleY
+            };
+        }
+
+        function getDiameterPoint(angleRad, progress01) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+            const chordRadius = 242;
+            const signedDist = (progress01 * 2 - 1) * chordRadius;
+            return {
+                x: cx + Math.cos(angleRad) * signedDist,
+                y: cy + Math.sin(angleRad) * signedDist
+            };
+        }
+
+        function computeFlickLanding(startX, startY, endX, endY, totalMs) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+            const dx = endX - startX;
+            const dy = endY - startY;
+            const upDist = -dy;
+
+            if (upDist < 20) return null;
+
+            const swipeLen = Math.hypot(dx, dy);
+            const dirX = dx / swipeLen;
+            const dirY = dy / swipeLen;
+
+            const avgSpeed = Math.min(Math.max(swipeLen / Math.max(totalMs, 90), 0.35), 1.65);
+
+            const carry = 45 + avgSpeed * 125;
+            let targetX = endX + dirX * carry;
+            let targetY = endY + dirY * carry;
+
+            const ox = targetX - cx;
+            const oy = targetY - cy;
+            const dist = Math.hypot(ox, oy);
+            const maxR = 315;
+            if (dist > maxR) {
+                targetX = cx + (ox / dist) * maxR;
+                targetY = cy + (oy / dist) * maxR;
+            }
+            return { x: targetX, y: targetY };
+        }
+
+        function canLocalPlayerThrow() {
+            if (gameState.won || gameState.isAnimating) return false;
+            if (gameState.mode === '1p' && gameState.activePlayer === 2) return false;
+            if (gameState.mode === 'online' && gameState.activePlayer !== gameState.myPlayerNum) return false;
+            return true;
+        }
+
         canvas.addEventListener('pointerdown', (e) => {
             e.preventDefault();
-            if (gameState.won || gameState.isAnimating) return;
-            
-            if (gameState.mode === '1p' && gameState.activePlayer === 2) return;
-            if (gameState.mode === 'online' && gameState.activePlayer !== gameState.myPlayerNum) return;
+            if (!canLocalPlayerThrow()) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
 
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
-            const range = 290;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
 
-            const now = performance.now();
-            const currentAngle = ((now - aimState.phaseStartTime) / 1000) * aimState.angularVelocity;
+            if (gameState.throwStyle === 'crosshair') {
+                const range = 290;
+                const now = performance.now();
+                const currentAngle = ((now - aimState.phaseStartTime) / 1000) * aimState.angularVelocity;
 
-            if (aimState.phase === 'x') {
-                aimState.lockedX = cx + Math.sin(currentAngle) * range;
-                resetAimPhase('y');
-            } else if (aimState.phase === 'y') {
-                aimState.lockedY = cy + Math.sin(currentAngle) * range;
-                resetAimPhase('idle');
+                if (aimState.phase === 'x') {
+                    aimState.lockedX = cx + Math.sin(currentAngle) * range;
+                    resetAimPhase('y');
+                    updateUI();
+                } else if (aimState.phase === 'y') {
+                    aimState.lockedY = cy + Math.sin(currentAngle) * range;
+                    const tx = aimState.lockedX;
+                    const ty = aimState.lockedY;
+                    resetAimPhase('idle');
 
-                if (gameState.mode === 'online' && peerConn) {
-                    peerConn.send({ type: 'THROW', x: aimState.lockedX, y: aimState.lockedY });
+                    if (gameState.mode === 'online' && peerConn) {
+                        peerConn.send({ type: 'THROW', x: tx, y: ty, sx: cx, sy: cy + 280 });
+                    }
+
+                    launchDartThrow(cx, cy + 280, tx, ty);
                 }
-
-                throwDart(aimState.lockedX, aimState.lockedY);
+                return;
             }
+
+            if (gameState.throwStyle === 'orbit') {
+                if (aimState.phase === 'circumference') {
+                    aimState.lockedOrbitAngle = aimState.orbitAngle;
+                    resetAimPhase('diameter');
+                    updateUI();
+                } else if (aimState.phase === 'diameter') {
+                    const pt = getDiameterPoint(aimState.lockedOrbitAngle, aimState.diameterProgress);
+                    resetAimPhase('idle');
+
+                    if (gameState.mode === 'online' && peerConn) {
+                        peerConn.send({ type: 'THROW', x: pt.x, y: pt.y, sx: cx, sy: cy + 280 });
+                    }
+
+                    launchDartThrow(cx, cy + 280, pt.x, pt.y);
+                }
+                return;
+            }
+
+            // Flick mode: PRESS
+            const pos = getCanvasCoords(e);
+            canvas.setPointerCapture(e.pointerId);
+
+            flickState.isDragging = true;
+            flickState.pointerId = e.pointerId;
+            flickState.startX = pos.x;
+            flickState.startY = pos.y;
+            flickState.currX = pos.x;
+            flickState.currY = pos.y;
+            flickState.startTime = performance.now();
+
+            const currentPName = gameState.activePlayer === 1 ? gameState.p1Name : gameState.p2Name;
+            document.getElementById('turn-status-text').innerText = `${currentPName}: Flick straight toward your target!`;
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (gameState.throwStyle !== 'flick') return;
+            if (!flickState.isDragging || e.pointerId !== flickState.pointerId) return;
+            e.preventDefault();
+
+            const pos = getCanvasCoords(e);
+            flickState.currX = pos.x;
+            flickState.currY = pos.y;
+        });
+
+        function handlePointerEnd(e) {
+            if (gameState.throwStyle !== 'flick') return;
+            if (!flickState.isDragging || e.pointerId !== flickState.pointerId) return;
+            e.preventDefault();
+
+            const pos = getCanvasCoords(e);
+            const now = performance.now();
+            const landing = computeFlickLanding(
+                flickState.startX,
+                flickState.startY,
+                pos.x,
+                pos.y,
+                now - flickState.startTime
+            );
+
+            const launchX = pos.x;
+            const launchY = pos.y;
+
+            flickState.isDragging = false;
+            flickState.pointerId = null;
+
+            if (!landing || !canLocalPlayerThrow()) {
+                updateUI();
+                return;
+            }
+
+            if (gameState.mode === 'online' && peerConn) {
+                peerConn.send({ type: 'THROW', x: landing.x, y: landing.y, sx: launchX, sy: launchY });
+            }
+
+            launchDartThrow(launchX, launchY, landing.x, landing.y);
+        }
+
+        canvas.addEventListener('pointerup', handlePointerEnd);
+        canvas.addEventListener('pointercancel', () => {
+            if (gameState.throwStyle !== 'flick') return;
+            flickState.isDragging = false;
+            flickState.pointerId = null;
+            updateUI();
         });
 
         function handleStartBtn() {
@@ -1019,7 +1347,7 @@
                     gameState.p1Name = data.name;
                     startGame();
                 } else if (data.type === 'THROW') {
-                    throwDart(data.x, data.y);
+                    launchDartThrow(data.sx || 340, data.sy || 620, data.x, data.y);
                 } else if (data.type === 'CHAT') {
                     const senderName = gameState.myPlayerNum === 1 ? gameState.p2Name : gameState.p1Name;
                     document.getElementById('chat-messages').innerText = `${senderName}: ${data.text}`;
@@ -1049,7 +1377,7 @@
             gameState.elapsedSeconds = 0;
             gameState.clockLastTick = performance.now();
 
-            resetAimPhase('x');
+            resetThrowStates();
 
             document.getElementById('timer-val').innerText = '00:00';
             document.getElementById('p1-name').innerText = gameState.p1Name;
@@ -1070,10 +1398,10 @@
             }
 
             updateUI();
-            startAimingLoop();
+            startRenderLoop();
         }
 
-        function startAimingLoop() {
+        function startRenderLoop() {
             if (animFrameId) cancelAnimationFrame(animFrameId);
             gameState.clockLastTick = performance.now();
             let lastDisplayedSec = -1;
@@ -1096,9 +1424,27 @@
                 }
                 gameState.clockLastTick = currentTime;
 
-                if (!gameState.won && (aimState.phase === 'x' || aimState.phase === 'y')) {
+                if (!gameState.won && canLocalPlayerThrow()) {
                     const phaseElapsedSec = (currentTime - aimState.phaseStartTime) / 1000;
-                    aimState.angle = phaseElapsedSec * aimState.angularVelocity;
+                    if (gameState.throwStyle === 'crosshair' && (aimState.phase === 'x' || aimState.phase === 'y')) {
+                        aimState.angle = phaseElapsedSec * aimState.angularVelocity;
+                    } else if (gameState.throwStyle === 'orbit') {
+                        if (aimState.phase === 'circumference') {
+                            aimState.orbitAngle = -Math.PI / 2 + phaseElapsedSec * aimState.orbitSpeed;
+                        } else if (aimState.phase === 'diameter') {
+                            aimState.diameterProgress = 0.5 + 0.5 * Math.sin(phaseElapsedSec * aimState.diameterSpeed);
+                        }
+                    }
+                }
+
+                if (flightAnim.active) {
+                    const elapsed = currentTime - flightAnim.startTime;
+                    if (elapsed >= flightAnim.duration) {
+                        flightAnim.active = false;
+                        const cb = flightAnim.onComplete;
+                        flightAnim.onComplete = null;
+                        if (cb) cb();
+                    }
                 }
 
                 if (winCamera.active) {
@@ -1109,7 +1455,7 @@
                     winCamera.rotation = (Math.PI / 4) * ease;
                 }
 
-                drawBoard();
+                drawBoard(currentTime);
                 animFrameId = requestAnimationFrame(loop);
             }
             animFrameId = requestAnimationFrame(loop);
@@ -1142,19 +1488,355 @@
             ctx.restore();
         }
 
-        function drawBoard() {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+        function getDartPalette(playerNum) {
+            if (playerNum === 1) {
+                return {
+                    bladeTop: '#ff4747',
+                    bladeBottom: '#b81111',
+                    bladeLeft: '#e01b1b',
+                    bladeRight: '#8f0a0a',
+                    ribColor: 'rgba(65, 0, 0, 0.34)',
+                    edgeHighlight: '#ff9e9e',
+                    capColor: '#cc1414'
+                };
+            }
+            return {
+                bladeTop: '#47d1ff',
+                bladeBottom: '#0073b3',
+                bladeLeft: '#0ea5e9',
+                bladeRight: '#004e80',
+                ribColor: 'rgba(0, 28, 52, 0.36)',
+                edgeHighlight: '#a8ecff',
+                capColor: '#0284c7'
+            };
+        }
 
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        function drawRearView3DDart(ctx, tipX, tipY, backX, backY, scale, playerNum, isStuck, rollAngle = 0.72) {
+            const pal = getDartPalette(playerNum);
+            const vx = backX - tipX;
+            const vy = backY - tipY;
+            const projLen = Math.hypot(vx, vy);
+            const axisAngle = projLen > 0.001 ? Math.atan2(vy, vx) : Math.PI * 0.6;
+            const nx = -Math.sin(axisAngle);
+            const ny = Math.cos(axisAngle);
+
+            const ptAt = (t, offset = 0) => ({
+                x: tipX + vx * t + nx * offset,
+                y: tipY + vy * t + ny * offset
+            });
+
+            ctx.save();
+
+            ctx.save();
+            const shOffX = 16 * scale;
+            const shOffY = 22 * scale;
+            const shGrad = ctx.createLinearGradient(tipX, tipY, backX + shOffX, backY + shOffY);
+            shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
+            shGrad.addColorStop(0.6, 'rgba(0, 0, 0, 0.28)');
+            shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = shGrad;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(backX + shOffX - 18 * scale, backY + shOffY + 8 * scale);
+            ctx.lineTo(backX + shOffX + 18 * scale, backY + shOffY - 8 * scale);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+
+            if (isStuck) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+                ctx.beginPath();
+                ctx.ellipse(tipX, tipY, 3.6 * scale, 2.5 * scale, axisAngle, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            const tTipEnd = isStuck ? 0.16 : 0.22;
+            const pTipBase = ptAt(tTipEnd);
+            const tipHalfW = 2.1 * scale;
+            const tipGrad = ctx.createLinearGradient(
+                pTipBase.x - nx * tipHalfW, pTipBase.y - ny * tipHalfW,
+                pTipBase.x + nx * tipHalfW, pTipBase.y + ny * tipHalfW
+            );
+            tipGrad.addColorStop(0, '#5a626a');
+            tipGrad.addColorStop(0.4, '#f2f6fa');
+            tipGrad.addColorStop(1, '#393e44');
+
+            ctx.fillStyle = tipGrad;
+            ctx.beginPath();
+            ctx.moveTo(tipX, tipY);
+            ctx.lineTo(pTipBase.x - nx * tipHalfW, pTipBase.y - ny * tipHalfW);
+            ctx.lineTo(pTipBase.x + nx * tipHalfW, pTipBase.y + ny * tipHalfW);
+            ctx.closePath();
+            ctx.fill();
+
+            const tBarrelStart = tTipEnd;
+            const tBarrelEnd = 0.56;
+            const bStart = ptAt(tBarrelStart);
+            const bEnd = ptAt(tBarrelEnd);
+            const rBarrelNose = 4.6 * scale;
+            const rBarrelRear = 6.4 * scale;
+
+            const barrelGrad = ctx.createLinearGradient(
+                bEnd.x - nx * rBarrelRear, bEnd.y - ny * rBarrelRear,
+                bEnd.x + nx * rBarrelRear, bEnd.y + ny * rBarrelRear
+            );
+            barrelGrad.addColorStop(0, '#594720');
+            barrelGrad.addColorStop(0.28, '#dec68a');
+            barrelGrad.addColorStop(0.48, '#fff2c7');
+            barrelGrad.addColorStop(0.76, '#a68c50');
+            barrelGrad.addColorStop(1, '#403215');
+
+            ctx.fillStyle = barrelGrad;
+            ctx.beginPath();
+            ctx.moveTo(bStart.x - nx * rBarrelNose, bStart.y - ny * rBarrelNose);
+            ctx.lineTo(bEnd.x - nx * rBarrelRear, bEnd.y - ny * rBarrelRear);
+            ctx.ellipse(bEnd.x, bEnd.y, rBarrelRear, rBarrelRear * 0.58, axisAngle + Math.PI / 2, Math.PI, 0, true);
+            ctx.lineTo(bStart.x + nx * rBarrelNose, bStart.y + ny * rBarrelNose);
+            ctx.ellipse(bStart.x, bStart.y, rBarrelNose, rBarrelNose * 0.58, axisAngle + Math.PI / 2, 0, Math.PI, false);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.strokeStyle = 'rgba(38, 28, 10, 0.72)';
+            ctx.lineWidth = 1.25 * scale;
+            [0.24, 0.30, 0.36, 0.43, 0.49].forEach(tRing => {
+                const pRing = ptAt(tRing);
+                const frac = (tRing - tBarrelStart) / (tBarrelEnd - tBarrelStart);
+                const rRing = rBarrelNose + (rBarrelRear - rBarrelNose) * frac;
+                ctx.beginPath();
+                ctx.ellipse(pRing.x, pRing.y, rRing, rRing * 0.55, axisAngle + Math.PI / 2, 0, Math.PI);
+                ctx.stroke();
+            });
+
+            const tShaftStart = tBarrelEnd;
+            const tShaftEnd = 0.86;
+            const sStart = ptAt(tShaftStart);
+            const sEnd = ptAt(tShaftEnd);
+            const rShaftStart = 3.8 * scale;
+            const rShaftEnd = 4.6 * scale;
+
+            const shaftGrad = ctx.createLinearGradient(
+                sEnd.x - nx * rShaftEnd, sEnd.y - ny * rShaftEnd,
+                sEnd.x + nx * rShaftEnd, sEnd.y + ny * rShaftEnd
+            );
+            shaftGrad.addColorStop(0, '#0a0a0a');
+            shaftGrad.addColorStop(0.38, '#5e5e5e');
+            shaftGrad.addColorStop(1, '#050505');
+
+            ctx.fillStyle = shaftGrad;
+            ctx.beginPath();
+            ctx.moveTo(sStart.x - nx * rShaftStart, sStart.y - ny * rShaftStart);
+            ctx.lineTo(sEnd.x - nx * rShaftEnd, sEnd.y - ny * rShaftEnd);
+            ctx.lineTo(sEnd.x + nx * rShaftEnd, sEnd.y + ny * rShaftEnd);
+            ctx.lineTo(sStart.x + nx * rShaftStart, sStart.y + ny * rShaftStart);
+            ctx.closePath();
+            ctx.fill();
+
+            const fHubFront = ptAt(0.76);
+            const fHubRear = ptAt(1.0);
+            const finSpan = 31 * scale;
+
+            const finAngles = [
+                rollAngle,
+                rollAngle + Math.PI * 0.5,
+                rollAngle + Math.PI,
+                rollAngle + Math.PI * 1.5
+            ];
+
+            const fins = finAngles.map((ang, i) => {
+                const dx = Math.cos(ang) * finSpan;
+                const dy = Math.sin(ang) * finSpan * 0.86;
+                const depthScore = Math.sin(ang);
+                const colors = [pal.bladeRight, pal.bladeBottom, pal.bladeLeft, pal.bladeTop];
+                return { ang, dx, dy, depthScore, color: colors[i] };
+            }).sort((a, b) => a.depthScore - b.depthScore);
+
+            fins.forEach(fin => {
+                const midSpine = ptAt(0.89);
+                const outerShoulder = {
+                    x: midSpine.x + fin.dx * 0.92,
+                    y: midSpine.y + fin.dy * 0.92
+                };
+                const outerTail = {
+                    x: fHubRear.x + fin.dx,
+                    y: fHubRear.y + fin.dy
+                };
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(fHubFront.x, fHubFront.y);
+                ctx.quadraticCurveTo(
+                    fHubFront.x + fin.dx * 0.72,
+                    fHubFront.y + fin.dy * 0.72,
+                    outerShoulder.x,
+                    outerShoulder.y
+                );
+                ctx.quadraticCurveTo(
+                    fHubRear.x + fin.dx * 1.06,
+                    fHubRear.y + fin.dy * 1.06,
+                    outerTail.x,
+                    outerTail.y
+                );
+                ctx.lineTo(fHubRear.x, fHubRear.y);
+                ctx.closePath();
+
+                ctx.fillStyle = fin.color;
+                ctx.fill();
+
+                ctx.save();
+                ctx.clip();
+                ctx.strokeStyle = pal.ribColor;
+                ctx.lineWidth = 1.15 * scale;
+                for (let step = 0.25; step <= 0.9; step += 0.2) {
+                    const pRibBase = ptAt(0.76 + 0.24 * step);
+                    ctx.beginPath();
+                    ctx.moveTo(pRibBase.x, pRibBase.y);
+                    ctx.lineTo(pRibBase.x + fin.dx * 1.1, pRibBase.y + fin.dy * 1.1);
+                    ctx.stroke();
+                }
+                ctx.restore();
+
+                ctx.strokeStyle = pal.edgeHighlight;
+                ctx.lineWidth = 1.05 * scale;
+                ctx.globalAlpha = 0.75;
+                ctx.beginPath();
+                ctx.moveTo(outerShoulder.x, outerShoulder.y);
+                ctx.quadraticCurveTo(
+                    fHubRear.x + fin.dx * 1.06,
+                    fHubRear.y + fin.dy * 1.06,
+                    outerTail.x,
+                    outerTail.y
+                );
+                ctx.lineTo(fHubRear.x, fHubRear.y);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            ctx.strokeStyle = pal.edgeHighlight;
+            ctx.lineWidth = 1.5 * scale;
+            fins.forEach(fin => {
+                ctx.beginPath();
+                ctx.moveTo(fHubRear.x, fHubRear.y);
+                ctx.lineTo(fHubRear.x + fin.dx * 0.96, fHubRear.y + fin.dy * 0.96);
+                ctx.stroke();
+            });
+
+            ctx.fillStyle = '#181818';
+            ctx.beginPath();
+            ctx.arc(fHubRear.x, fHubRear.y, 2.6 * scale, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = pal.capColor;
+            ctx.beginPath();
+            ctx.arc(fHubRear.x, fHubRear.y, 1.5 * scale, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawPerspectiveDart(ctx, tipX, tipY, angleRad, scale, playerNum, alpha = 1) {
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            const len = 108 * scale;
+            const backX = tipX - Math.sin(angleRad) * len;
+            const backY = tipY + Math.cos(angleRad) * len;
+            drawRearView3DDart(ctx, tipX, tipY, backX, backY, scale, playerNum, false, 0.78);
+            ctx.restore();
+        }
+
+        function drawStuck3DDart(ctx, hitX, hitY, playerNum, tiltAngle, rollAngle, isWinningDart) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+
+            const normX = (hitX - cx) / 300;
+            const normY = (hitY - cy) / 300;
+            const backX = hitX + (normX * 14) + Math.sin(tiltAngle) * 28;
+            const backY = hitY + 42 + (normY * 14);
+
+            if (isWinningDart) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(hitX, hitY, 15, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ffd700';
+                ctx.lineWidth = 2.6;
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            drawRearView3DDart(ctx, hitX, hitY, backX, backY, 0.96, playerNum, true, rollAngle);
+        }
+
+        function drawOrbitAimOverlay(ctx, cx, cy) {
+            const orbitRadius = 242;
+
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 215, 0, 0.28)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([7, 7]);
+            ctx.beginPath();
+            ctx.arc(cx, cy, orbitRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (aimState.phase === 'circumference') {
+                const ox = cx + Math.cos(aimState.orbitAngle) * orbitRadius;
+                const oy = cy + Math.sin(aimState.orbitAngle) * orbitRadius;
+
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.55)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(ox, oy);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (aimState.phase === 'diameter' && aimState.lockedOrbitAngle !== null) {
+                const ang = aimState.lockedOrbitAngle;
+                const pStart = {
+                    x: cx - Math.cos(ang) * orbitRadius,
+                    y: cy - Math.sin(ang) * orbitRadius
+                };
+                const pEnd = {
+                    x: cx + Math.cos(ang) * orbitRadius,
+                    y: cy + Math.sin(ang) * orbitRadius
+                };
+
+                ctx.strokeStyle = 'rgba(255, 215, 0, 0.85)';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(pStart.x, pStart.y);
+                ctx.lineTo(pEnd.x, pEnd.y);
+                ctx.stroke();
+
+                const curPt = getDiameterPoint(ang, aimState.diameterProgress);
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#113328';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(curPt.x, curPt.y, 10, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawBoard(currentTime = performance.now()) {
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
+
+            ctx.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
             ctx.fillStyle = '#080808';
-            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillRect(0, 0, BOARD_SIZE, BOARD_SIZE);
 
             ctx.save();
 
             if (winCamera.active) {
-                const t = Math.min((performance.now() - winCamera.startTime) / winCamera.duration, 1);
+                const t = Math.min((currentTime - winCamera.startTime) / winCamera.duration, 1);
                 const ease = 1 - Math.pow(1 - t, 3);
                 const focusX = cx + (winCamera.targetX - cx) * ease;
                 const focusY = cy + (winCamera.targetY - cy) * ease;
@@ -1248,44 +1930,70 @@
                 ctx.stroke();
             }
 
-            gameState.thrownDarts.forEach((d, idx) => {
-                const isWinningDart = gameState.won && idx === gameState.thrownDarts.length - 1;
-                
-                if (isWinningDart) {
-                    ctx.beginPath();
-                    ctx.arc(d.x, d.y, 14, 0, Math.PI * 2);
-                    ctx.strokeStyle = '#ffd700';
-                    ctx.lineWidth = 2.5;
-                    ctx.stroke();
-                }
+            const sortedDarts = gameState.thrownDarts
+                .map((d, idx) => ({ ...d, idx }))
+                .sort((a, b) => a.y - b.y);
 
-                ctx.beginPath(); ctx.arc(d.x, d.y, 7, 0, Math.PI * 2);
-                ctx.fillStyle = d.p === 1 ? '#ff3333' : '#00bfff'; ctx.fill();
-                ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke();
+            sortedDarts.forEach((d) => {
+                const isWinningDart = gameState.won && d.idx === gameState.thrownDarts.length - 1;
+                const tilt = d.tilt !== undefined ? d.tilt : -0.18;
+                const roll = d.roll !== undefined ? d.roll : 0.72;
+                drawStuck3DDart(ctx, d.x, d.y, d.p, tilt, roll, isWinningDart);
             });
 
-            const isMyTurn = (gameState.mode === '1p' && gameState.activePlayer === 1) || 
-                             (gameState.mode === '2p') || 
-                             (gameState.mode === 'online' && gameState.activePlayer === gameState.myPlayerNum);
-
-            if (!gameState.won && !gameState.isAnimating && isMyTurn) {
-                const range = 290;
-                ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)';
-                ctx.lineWidth = 3;
-
-                if (aimState.phase === 'x') {
-                    const currentX = cx + Math.sin(aimState.angle) * range;
-                    ctx.beginPath(); ctx.moveTo(currentX, cy - range); ctx.lineTo(currentX, cy + range); ctx.stroke();
-                } else if (aimState.phase === 'y') {
-                    const currentY = cy + Math.sin(aimState.angle) * range;
-                    ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
-                    ctx.beginPath(); ctx.moveTo(aimState.lockedX, cy - range); ctx.lineTo(aimState.lockedX, cy + range); ctx.stroke();
-
+            if (canLocalPlayerThrow()) {
+                if (gameState.throwStyle === 'crosshair') {
+                    const range = 290;
                     ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)';
-                    ctx.beginPath(); ctx.moveTo(cx - range, currentY); ctx.lineTo(cx + range, currentY); ctx.stroke();
+                    ctx.lineWidth = 3;
 
-                    ctx.beginPath(); ctx.arc(aimState.lockedX, currentY, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffd700'; ctx.fill();
+                    if (aimState.phase === 'x') {
+                        const currentX = cx + Math.sin(aimState.angle) * range;
+                        ctx.beginPath(); ctx.moveTo(currentX, cy - range); ctx.lineTo(currentX, cy + range); ctx.stroke();
+                    } else if (aimState.phase === 'y') {
+                        const currentY = cy + Math.sin(aimState.angle) * range;
+                        ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+                        ctx.beginPath(); ctx.moveTo(aimState.lockedX, cy - range); ctx.lineTo(aimState.lockedX, cy + range); ctx.stroke();
+
+                        ctx.strokeStyle = 'rgba(255, 215, 0, 0.8)';
+                        ctx.beginPath(); ctx.moveTo(cx - range, currentY); ctx.lineTo(cx + range, currentY); ctx.stroke();
+
+                        ctx.beginPath(); ctx.arc(aimState.lockedX, currentY, 9, 0, Math.PI * 2); ctx.fillStyle = '#ffd700'; ctx.fill();
+                    }
+                } else if (gameState.throwStyle === 'orbit') {
+                    drawOrbitAimOverlay(ctx, cx, cy);
+                } else if (flickState.isDragging) {
+                    const tiltAngle = Math.max(-0.4, Math.min(0.4, (flickState.currX - flickState.startX) * 0.0025));
+                    drawPerspectiveDart(
+                        ctx,
+                        flickState.currX,
+                        flickState.currY - 26,
+                        tiltAngle,
+                        1.18,
+                        gameState.activePlayer,
+                        0.96
+                    );
                 }
+            }
+
+            if (flightAnim.active) {
+                const t = Math.min((currentTime - flightAnim.startTime) / flightAnim.duration, 1);
+                const ease = 1 - Math.pow(1 - t, 2.2);
+
+                const curX = flightAnim.startX + (flightAnim.targetX - flightAnim.startX) * ease;
+                const arcLift = Math.sin(t * Math.PI) * 34;
+                const curY = flightAnim.startY + (flightAnim.targetY - flightAnim.startY) * ease - arcLift;
+
+                const projLen = (112 * (1 - ease)) + (44 * ease);
+                const scale = 1.24 * (1 - ease) + 0.96 * ease;
+                const launchAngle = Math.atan2(
+                    flightAnim.targetX - flightAnim.startX,
+                    -(flightAnim.targetY - flightAnim.startY)
+                );
+                const backX = curX - Math.sin(launchAngle * (1 - ease)) * projLen;
+                const backY = curY + Math.cos(launchAngle * (1 - ease)) * projLen;
+
+                drawRearView3DDart(ctx, curX, curY, backX, backY, scale, flightAnim.player, false, 0.72 + t * 0.45);
             }
 
             ctx.restore();
@@ -1304,25 +2012,42 @@
         }
 
         function calculateHit(x, y) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
             const dx = x - cx;
             const dy = y - cy;
             const dist = Math.sqrt(dx * dx + dy * dy);
 
-            if (dist <= 16) return { score: 50, isDouble: true };
-            if (dist <= 38) return { score: 25, isDouble: false };
-            if (dist > 245) return { score: 0, isDouble: false };
+            if (dist <= 16) return { score: 50, isDouble: true, isBigHit: true };
+            if (dist <= 38) return { score: 25, isDouble: false, isBigHit: true };
+            if (dist > 245) return { score: 0, isDouble: false, isBigHit: false };
 
             let angle = Math.atan2(dy, dx) + (Math.PI / 2) + (Math.PI / 20);
             if (angle < 0) angle += Math.PI * 2;
             const sectorIdx = Math.floor((angle % (Math.PI * 2)) / (Math.PI / 10));
             const baseVal = SECTORS[sectorIdx];
 
-            if (dist >= 230 && dist <= 245) return { score: baseVal * 2, isDouble: true };
-            if (dist >= 138 && dist <= 152) return { score: baseVal * 3, isDouble: false };
+            if (dist >= 230 && dist <= 245) return { score: baseVal * 2, isDouble: true, isBigHit: baseVal >= 18 };
+            if (dist >= 138 && dist <= 152) return { score: baseVal * 3, isDouble: false, isBigHit: baseVal >= 18 };
 
-            return { score: baseVal, isDouble: false };
+            return { score: baseVal, isDouble: false, isBigHit: false };
+        }
+
+        function launchDartThrow(startX, startY, targetX, targetY) {
+            gameState.isAnimating = true;
+            playSound('whoosh');
+
+            flightAnim.active = true;
+            flightAnim.startX = startX;
+            flightAnim.startY = startY;
+            flightAnim.targetX = targetX;
+            flightAnim.targetY = targetY;
+            flightAnim.startTime = performance.now();
+            flightAnim.duration = TIMING.dartFlightMs;
+            flightAnim.player = gameState.activePlayer;
+            flightAnim.onComplete = () => {
+                throwDart(targetX, targetY);
+            };
         }
 
         function throwDart(x, y) {
@@ -1337,7 +2062,9 @@
                 gameState.turnScores[currentP] = 0;
             }
 
-            gameState.thrownDarts.push({ x, y, p: currentP });
+            const naturalTilt = -0.18 + (Math.random() - 0.5) * 0.28;
+            const naturalRoll = 0.55 + Math.random() * 0.65;
+            gameState.thrownDarts.push({ x, y, p: currentP, tilt: naturalTilt, roll: naturalRoll });
             gameState.dartsLeft--;
             
             const remainingScore = gameState.scores[currentP];
@@ -1345,6 +2072,7 @@
 
             if (nextScore < 0 || nextScore === 1 || (nextScore === 0 && !isDouble)) {
                 playSound('bust');
+                triggerImpactJuice(false);
                 gameState.scores[currentP] = gameState.turnStartScores[currentP];
                 gameState.turnScore = 0;
                 gameState.turnScores[currentP] = 0;
@@ -1361,11 +2089,12 @@
                 setTimeout(() => {
                     gameState.isAnimating = false;
                     switchTurn();
-                }, 1100);
+                }, TIMING.endOfTurnPauseMs);
                 return;
             }
 
             playSound('hit');
+            triggerImpactJuice(hit.isBigHit);
             gameState.scores[currentP] = nextScore;
             gameState.turnScore += score;
             gameState.turnScores[currentP] += score;
@@ -1391,37 +2120,59 @@
                 document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
 
                 winOverlayTimeout = setTimeout(() => {
-                    document.getElementById('win-overlay').classList.add('show');
-                }, 2700);
+                    playCinematicVideo(CINEMATIC_CLIPS.matchWin, () => {
+                        document.getElementById('win-overlay').classList.add('show');
+                    });
+                }, 2500);
 
                 gameState.isAnimating = false;
                 return;
             }
 
-            setTimeout(() => {
-                gameState.isAnimating = false;
+            const continueAfterShot = () => {
                 if (gameState.dartsLeft <= 0) {
-                    switchTurn();
+                    const turnTotalBuilt = gameState.turnScores[currentP];
+                    const activeName = currentP === 1 ? gameState.p1Name : gameState.p2Name;
+                    document.getElementById('turn-status-text').innerText = `${activeName} scored ${turnTotalBuilt} — nice!`;
+                    const pauseMs = (gameState.mode === '1p' && currentP === 2)
+                        ? TIMING.aiScoreReadPauseMs
+                        : TIMING.endOfTurnPauseMs;
+
+                    setTimeout(() => {
+                        gameState.isAnimating = false;
+                        switchTurn();
+                    }, pauseMs);
                 } else {
-                    resetAimPhase('x');
+                    gameState.isAnimating = false;
+                    aimState.lockedX = null;
+                    aimState.lockedY = null;
+                    resetAimPhase(getDefaultAimPhase());
+                    updateUI();
                     if (gameState.mode === '1p' && gameState.activePlayer === 2) {
                         triggerAITurn();
                     }
                 }
-            }, 400);
+            };
+
+            if (gameState.turnScore === 180) {
+                setTimeout(() => {
+                    playCinematicVideo(CINEMATIC_CLIPS.max180, continueAfterShot);
+                }, 320);
+            } else {
+                setTimeout(continueAfterShot, TIMING.betweenDartsMs);
+            }
         }
 
         function switchTurn() {
             gameState.dartsLeft = 3;
             gameState.turnScore = 0;
             gameState.thrownDarts = [];
+            resetThrowStates();
             
             gameState.activePlayer = gameState.activePlayer === 1 ? 2 : 1;
             gameState.turnStartScores[gameState.activePlayer] = gameState.scores[gameState.activePlayer];
             
             document.getElementById('turn-score-val').innerText = '0';
-            
-            resetAimPhase('x');
 
             updateUI();
 
@@ -1431,8 +2182,8 @@
         }
 
         function getTargetCoordinates(sectorNum, ringType) {
-            const cx = canvas.width / 2;
-            const cy = canvas.height / 2;
+            const cx = BOARD_HALF;
+            const cy = BOARD_HALF;
 
             if (ringType === 'BULL') return { x: cx, y: cy };
             if (ringType === '25') return { x: cx + 25, y: cy };
@@ -1481,104 +2232,80 @@
             return getTargetCoordinates(20, 'T');
         }
 
-        function startAITurn() {
-            if (gameState.won || gameState.activePlayer !== 2) return;
-
+        /**
+         * Plays a hardware-accelerated .mp4 video clip with tap-to-skip.
+         */
+        function playCinematicVideo(videoSrc, onComplete) {
             const overlay = document.getElementById('cinematic-overlay');
-            overlay.style.display = 'flex';
-            document.getElementById('turn-status-text').innerText = `${gameState.p2Name} is stepping up...`;
+            const video = document.getElementById('cinematic-video');
+            const skipBtn = document.getElementById('skip-cinematic-btn');
 
-            const tCanvas = document.getElementById('transition-canvas');
-            const tCtx = tCanvas.getContext('2d');
-
-            const dpr = window.devicePixelRatio || 1;
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-
-            tCanvas.width = Math.round(vw * dpr);
-            tCanvas.height = Math.round(vh * dpr);
-            tCanvas.style.width = `${vw}px`;
-            tCanvas.style.height = `${vh}px`;
-
-            tCtx.scale(dpr, dpr);
-
-            if (!spriteData.loaded || !spriteData.img) {
-                const tempImg = new Image();
-                tempImg.onload = () => {
-                    spriteData.img = tempImg;
-                    spriteData.loaded = true;
-                    spriteData.cellW = tempImg.naturalWidth / spriteData.cols;
-                    spriteData.cellH = tempImg.naturalHeight / spriteData.rows;
-                    runRequestAnimationFrameSequence(overlay, tCtx, vw, vh);
-                };
-                tempImg.onerror = () => {
-                    overlay.style.display = 'none';
-                    triggerAITurn();
-                };
-                tempImg.src = 'dart_throw_sprite_sheet.png';
+            if (!videoSrc || !overlay || !video) {
+                if (typeof onComplete === 'function') onComplete();
                 return;
             }
 
-            runRequestAnimationFrameSequence(overlay, tCtx, vw, vh);
-        }
+            let done = false;
+            const finish = () => {
+                if (done) return;
+                done = true;
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                video.style.display = 'none';
+                overlay.style.display = 'none';
+                cleanup();
+                if (typeof onComplete === 'function') onComplete();
+            };
 
-        function runRequestAnimationFrameSequence(overlay, tCtx, vw, vh) {
-            const totalDuration = 3500; // 3.5 seconds sequence duration
-            const totalFrames = spriteData.totalFrames; 
-            const startTime = performance.now();
+            const onEnded = () => finish();
+            const onSkip = (e) => {
+                e.stopPropagation();
+                finish();
+            };
+            const onError = () => {
+                if (done) return;
+                done = true;
+                video.style.display = 'none';
+                overlay.style.display = 'none';
+                cleanup();
+                if (typeof onComplete === 'function') onComplete();
+            };
 
-            function stepAnimation(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(elapsed / totalDuration, 1);
-                const currentFrame = Math.min(Math.floor(progress * totalFrames), totalFrames - 1);
-
-                const col = currentFrame % spriteData.cols;
-                const row = Math.floor(currentFrame / spriteData.cols);
-
-                const realSx = col * spriteData.cellW;
-                const realSy = row * spriteData.cellH;
-                const sW = spriteData.cellW;
-                const sH = spriteData.cellH;
-
-                const imgRatio = sW / sH;
-                const screenRatio = vw / vh;
-
-                let dW, dH, dX, dY;
-                if (screenRatio > imgRatio) {
-                    dH = vh;
-                    dW = vh * imgRatio;
-                    dX = (vw - dW) / 2;
-                    dY = 0;
-                } else {
-                    dW = vw;
-                    dH = vw / imgRatio;
-                    dX = 0;
-                    dY = (vh - dH) / 2;
-                }
-
-                tCtx.fillStyle = '#000000';
-                tCtx.fillRect(0, 0, vw, vh);
-
-                tCtx.imageSmoothingEnabled = true;
-                tCtx.imageSmoothingQuality = 'high';
-
-                tCtx.drawImage(
-                    spriteData.img,
-                    Math.floor(realSx), Math.floor(realSy), Math.ceil(sW), Math.ceil(sH),
-                    Math.floor(dX), Math.floor(dY), Math.ceil(dW), Math.ceil(dH)
-                );
-
-                if (progress < 1) {
-                    requestAnimationFrame(stepAnimation);
-                } else {
-                    overlay.style.display = 'none';
-                    if (!gameState.won && gameState.activePlayer === 2) {
-                        triggerAITurn();
-                    }
-                }
+            function cleanup() {
+                video.removeEventListener('ended', onEnded);
+                video.removeEventListener('error', onError);
+                skipBtn?.removeEventListener('click', onSkip);
+                overlay.removeEventListener('click', onSkip);
             }
 
-            requestAnimationFrame(stepAnimation);
+            video.style.display = 'block';
+            overlay.style.display = 'flex';
+
+            video.src = videoSrc;
+            video.muted = true;
+            video.currentTime = 0;
+
+            video.addEventListener('ended', onEnded, { once: true });
+            video.addEventListener('error', onError, { once: true });
+            skipBtn?.addEventListener('click', onSkip, { once: true });
+            overlay.addEventListener('click', onSkip, { once: true });
+
+            const p = video.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(onError);
+            }
+        }
+
+        function startAITurn() {
+            if (gameState.won || gameState.activePlayer !== 2) return;
+            document.getElementById('turn-status-text').innerText = `${gameState.p2Name} is stepping up...`;
+
+            playCinematicVideo(CINEMATIC_CLIPS.aiTurn, () => {
+                if (!gameState.won && gameState.activePlayer === 2) {
+                    triggerAITurn();
+                }
+            });
         }
 
         function triggerAITurn() {
@@ -1603,8 +2330,8 @@
 
                 const x = target.x + randSpread();
                 const y = target.y + randSpread();
-                throwDart(x, y);
-            }, 750);
+                launchDartThrow(340, 640, x, y);
+            }, TIMING.aiAimDelayMs);
         }
 
         function updateUI() {
@@ -1652,12 +2379,20 @@
                 document.getElementById('turn-status-text').innerText = `${gameState.p2Name} Turn...`;
             } else if (gameState.mode === 'online' && gameState.activePlayer !== gameState.myPlayerNum) {
                 document.getElementById('turn-status-text').innerText = `Waiting for ${currentPName}...`;
-            } else {
+            } else if (gameState.throwStyle === 'crosshair') {
                 if (aimState.phase === 'x') {
                     document.getElementById('turn-status-text').innerText = `${currentPName}: Tap for HORIZONTAL aim!`;
                 } else if (aimState.phase === 'y') {
                     document.getElementById('turn-status-text').innerText = `${currentPName}: Tap for HEIGHT & throw!`;
                 }
+            } else if (gameState.throwStyle === 'orbit') {
+                if (aimState.phase === 'circumference') {
+                    document.getElementById('turn-status-text').innerText = `${currentPName}: Tap to lock NUMBER on ring!`;
+                } else if (aimState.phase === 'diameter') {
+                    document.getElementById('turn-status-text').innerText = `${currentPName}: Tap along DIAMETER to throw!`;
+                }
+            } else {
+                document.getElementById('turn-status-text').innerText = `${currentPName}: Press, swipe & flick up to throw!`;
             }
         }
     </script>
