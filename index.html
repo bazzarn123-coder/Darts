@@ -606,6 +606,15 @@
         </div>
 
         <div class="settings-card">
+            <div class="settings-label">Match Length</div>
+            <div class="options-grid" id="match-options">
+                <button class="option-btn selected" data-match="1">One Game</button>
+                <button class="option-btn" data-match="3">Best of 3</button>
+                <button class="option-btn" data-match="5">Best of 5</button>
+            </div>
+        </div>
+
+        <div class="settings-card">
             <div class="settings-label">Target Score</div>
             <div class="options-grid-2" id="score-options">
                 <button class="option-btn selected" data-target="301">301</button>
@@ -881,7 +890,11 @@
             thrownDarts: [],
             isAnimating: false,
             won: false,
-            winningShot: null
+            winningShot: null,
+            matchFormat: 1,
+            legsToWin: 1,
+            legsWon: { 1: 0, 2: 0 },
+            matchWinner: 0
         };
 
         let winCamera = {
@@ -1372,6 +1385,15 @@
             });
         });
 
+        document.querySelectorAll('#match-options .option-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('#match-options .option-btn').forEach(b => b.classList.remove('selected'));
+                e.currentTarget.classList.add('selected');
+                gameState.matchFormat = Number(e.currentTarget.dataset.match);
+                gameState.legsToWin = Math.ceil(gameState.matchFormat / 2);
+            });
+        });
+
         document.querySelectorAll('#score-options .option-btn').forEach(btn => {
             btn.addEventListener('click', (e) => {
                 document.querySelectorAll('#score-options .option-btn').forEach(b => b.classList.remove('selected'));
@@ -1382,7 +1404,10 @@
 
         document.getElementById('sound-toggle').addEventListener('change', (e) => { gameState.soundEnabled = e.target.checked; });
         document.getElementById('start-game-btn').addEventListener('click', handleStartBtn);
-        document.getElementById('play-again-btn').addEventListener('click', startGame);
+        document.getElementById('play-again-btn').addEventListener('click', () => {
+            if (gameState.matchWinner) startGame(true);
+            else startGame(false);
+        });
         document.getElementById('win-menu-btn').addEventListener('click', () => {
             hide180Celebration();
             resetWinCamera();
@@ -1636,20 +1661,27 @@
 
         function setupPeerEvents() {
             peerConn.on('open', () => {
-                peerConn.send({ type: 'INIT', name: gameState.p1Name, target: gameState.targetScore });
+                peerConn.send({ type: 'INIT', name: gameState.p1Name, target: gameState.targetScore, matchFormat: gameState.matchFormat });
             });
 
             peerConn.on('data', (data) => {
                 if (data.type === 'INIT') {
                     if (gameState.myPlayerNum === 1) {
                         gameState.p2Name = data.name;
-                        peerConn.send({ type: 'INIT_ACK', name: gameState.p1Name });
+                        peerConn.send({ type: 'INIT_ACK', name: gameState.p1Name, matchFormat: gameState.matchFormat });
                     } else {
                         gameState.p1Name = data.name;
+                        gameState.matchFormat = Number(data.matchFormat) || 1;
+                        gameState.legsToWin = Math.ceil(gameState.matchFormat / 2);
+                        document.querySelectorAll('#match-options .option-btn').forEach(btn => {
+                            btn.classList.toggle('selected', Number(btn.dataset.match) === gameState.matchFormat);
+                        });
                     }
                     startGame();
                 } else if (data.type === 'INIT_ACK') {
                     gameState.p1Name = data.name;
+                    gameState.matchFormat = Number(data.matchFormat) || gameState.matchFormat;
+                    gameState.legsToWin = Math.ceil(gameState.matchFormat / 2);
                     startGame();
                 } else if (data.type === 'THROW') {
                     launchDartThrow(data.sx || 340, data.sy || 620, data.x, data.y);
@@ -1660,8 +1692,13 @@
             });
         }
 
-        function startGame() {
+        function startGame(resetMatch = true) {
             requestAppFullscreen();
+            if (resetMatch) {
+                gameState.legsWon = { 1: 0, 2: 0 };
+                gameState.matchWinner = 0;
+            }
+            gameState.legsToWin = Math.ceil(gameState.matchFormat / 2);
             // Cancel any result animation or pending end-of-game work from the previous game.
             if (winOverlayTimeout) {
                 clearTimeout(winOverlayTimeout);
@@ -2506,8 +2543,18 @@
                 winCamera.targetY = y;
 
                 const winnerName = currentP === 1 ? gameState.p1Name : gameState.p2Name;
-                document.getElementById('win-title').innerText = `🎉 ${winnerName.toUpperCase()} WINS! 🎉`;
-                document.getElementById('win-stats').innerText = `Finished in ${document.getElementById('timer-val').innerText}!`;
+                gameState.legsWon[currentP] = (gameState.legsWon[currentP] || 0) + 1;
+                const legsScore = `${gameState.legsWon[1]}–${gameState.legsWon[2]}`;
+                const matchComplete = gameState.legsWon[currentP] >= gameState.legsToWin;
+                if (matchComplete) gameState.matchWinner = currentP;
+                document.getElementById('win-title').innerText = matchComplete
+                    ? `🏆 ${winnerName.toUpperCase()} WINS THE MATCH! 🏆`
+                    : `🎯 ${winnerName.toUpperCase()} WINS LEG ${gameState.legsWon[currentP]}!`;
+                document.getElementById('win-stats').innerText = matchComplete
+                    ? `Match score: ${legsScore} • ${gameState.matchFormat === 1 ? 'Single game' : 'Best of ' + gameState.matchFormat}`
+                    : `Match score: ${legsScore} • First to ${gameState.legsToWin}`;
+                const playAgainBtn = document.getElementById('play-again-btn');
+                playAgainBtn.innerText = matchComplete ? 'PLAY AGAIN' : 'NEXT LEG';
                 document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
 
                 // Show the normal result card first, then play the appropriate
