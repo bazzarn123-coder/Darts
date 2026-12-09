@@ -800,10 +800,10 @@
         const BOARD_HALF = BOARD_SIZE / 2;
         const ORBIT_CHORD_RADIUS = 285; // Extends past the 245 outer double wire
 
-        // MP4 clip played before AI takes its 3-dart turn
+        // The AI shot is the only cinematic MP4. The 180 and match-win
+        // celebrations are rendered by the game's built-in HTML/CSS overlays.
         const CINEMATIC_CLIPS = {
-            aiTurn: 'takeshot.mp4',
-            matchWin: 'celebrate-win.mp4'
+            aiTurn: 'takeshot.mp4'
         };
 
         // Pacing & breathing-room timings (ms)
@@ -2451,12 +2451,12 @@
                 document.getElementById('win-stats').innerText = `Finished in ${document.getElementById('timer-val').innerText}!`;
                 document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
 
+                // No match-win MP4 is present in the project. Show the built-in
+                // winner overlay and confetti directly instead of requesting a missing file.
                 winOverlayTimeout = setTimeout(() => {
-                    playCinematicVideo(CINEMATIC_CLIPS.matchWin, () => {
-                        document.getElementById('win-overlay').classList.add('show');
-                        playSound('win');
-                        launchWinConfetti();
-                    });
+                    document.getElementById('win-overlay').classList.add('show');
+                    playSound('win');
+                    launchWinConfetti();
                 }, 2500);
 
                 gameState.isAnimating = false;
@@ -2640,10 +2640,19 @@
             const startPlayback = () => {
                 if (done || playbackStarted || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
                 playbackStarted = true;
-                video.play().catch(() => {
-                    // Some Android WebViews block programmatic playback. Continue the game cleanly.
-                    onError();
-                });
+                // The timeout is only a loading watchdog. Do not stop a clip after
+                // four seconds once playback has successfully started.
+                if (loadTimeout) {
+                    clearTimeout(loadTimeout);
+                    loadTimeout = null;
+                }
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {
+                        // Some Android WebViews block programmatic playback. Continue the game cleanly.
+                        onError();
+                    });
+                }
             };
 
             video.style.display = 'block';
@@ -2664,8 +2673,9 @@
             skipBtn?.addEventListener('click', onSkip, { once: true });
             overlay.addEventListener('click', onSkip, { once: true });
 
-            // Avoid leaving the game stuck if a device never reports that the clip is ready.
-            loadTimeout = setTimeout(onError, 4000);
+            // Allow slower Android devices time to prepare the MP4, but never
+            // let a loading failure block the game indefinitely.
+            loadTimeout = setTimeout(onError, 12000);
             video.src = videoSrc;
             video.load();
         }
