@@ -803,7 +803,6 @@
         // MP4 clip played before AI takes its 3-dart turn
         const CINEMATIC_CLIPS = {
             aiTurn: 'takeshot.mp4',
-            max180: 'celebrate-180.mp4',
             matchWin: 'celebrate-win.mp4'
         };
 
@@ -2494,8 +2493,10 @@
                 playSound('180');
                 show180Celebration();
                 setTimeout(() => {
+                    // The 180 celebration is rendered by the built-in CSS overlay above.
+                    // Do not request a separate MP4 file for this effect.
                     hide180Celebration();
-                    playCinematicVideo(CINEMATIC_CLIPS.max180, continueAfterShot);
+                    continueAfterShot();
                 }, TIMING.celebration180Ms);
             } else {
                 setTimeout(continueAfterShot, TIMING.betweenDartsMs);
@@ -2664,7 +2665,7 @@
             overlay.addEventListener('click', onSkip, { once: true });
 
             // Avoid leaving the game stuck if a device never reports that the clip is ready.
-            loadTimeout = setTimeout(onError, 10000);
+            loadTimeout = setTimeout(onError, 4000);
             video.src = videoSrc;
             video.load();
         }
