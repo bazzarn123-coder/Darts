@@ -147,6 +147,15 @@
             display: flex; flex-direction: column; align-items: center; flex: 1;
             padding: 4px 6px; border-radius: 8px; transition: all 0.25s;
         }
+        .legs-progress {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 2px; width: 100%; max-width: 480px; padding: 5px 10px;
+            margin: 4px auto 0; border: 1px solid rgba(255, 215, 0, 0.32);
+            border-radius: 9px; background: rgba(0, 0, 0, 0.38);
+            color: #ffd700; text-align: center; z-index: 30;
+        }
+        .legs-progress-label { font-size: 0.58rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #a3c1ad; }
+        .legs-progress-value { font-size: 0.82rem; font-weight: 900; letter-spacing: 0.4px; }
         .player-card.active {
             background: rgba(255, 215, 0, 0.2); border: 1px solid #ffd700;
         }
@@ -663,6 +672,10 @@
                 <div class="p-score" id="p2-score">301</div>
                 <div class="checkout-helper" id="p2-checkout">OUT: —</div>
             </div>
+        </div>
+        <div class="legs-progress" aria-live="polite">
+            <div class="legs-progress-label">Legs played · Series score</div>
+            <div class="legs-progress-value" id="legs-progress-value">0 played · 0–0</div>
         </div>
 
         <div id="online-chat-container" style="display: none; width: 100%; max-width: 420px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 10px; padding: 6px 10px; margin: 4px 0; backdrop-filter: blur(5px);">
@@ -2555,7 +2568,9 @@
                     : `Match score: ${legsScore} • First to ${gameState.legsToWin}`;
                 const playAgainBtn = document.getElementById('play-again-btn');
                 playAgainBtn.innerText = matchComplete ? 'PLAY AGAIN' : 'NEXT LEG';
-                document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
+                document.getElementById('turn-status-text').innerText = matchComplete
+                    ? `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`
+                    : `🎯 LEG WINNER: ${winnerName.toUpperCase()}!`;
 
                 // Show the normal result card first, then play the appropriate
                 // AI/player reaction GIF over the result screen in 1-player mode.
@@ -2564,11 +2579,13 @@
                     playSound('win');
                     launchWinConfetti();
 
-                    if (gameState.mode === '1p') {
+                    // AI reactions are reserved for the end of the entire match,
+                    // never for an individual leg in a multi-leg series.
+                    if (gameState.mode === '1p' && matchComplete) {
                         const aiWon = currentP === 2;
                         const resultGif = aiWon ? 'winner.gif' : 'lost.gif';
-                        // When the player wins, keep the AI's head-shaking GIF visible
-                        // behind a translucent trophy/WINNER title and the AI LOSES caption.
+                        // Show the AI celebrating a match win or shaking its head
+                        // after losing the full match.
                         setTimeout(() => playGameGif(resultGif, null, 6000, !aiWon), 900);
                     }
                 }, 2500);
@@ -2852,6 +2869,11 @@
         }
 
         function updateUI() {
+            const legsPlayed = (gameState.legsWon[1] || 0) + (gameState.legsWon[2] || 0);
+            const legsProgressEl = document.getElementById('legs-progress-value');
+            if (legsProgressEl) {
+                legsProgressEl.innerText = `${legsPlayed} played · ${gameState.legsWon[1] || 0}–${gameState.legsWon[2] || 0}`;
+            }
             document.querySelectorAll('.player-card').forEach(c => c.classList.remove('active'));
             document.getElementById(`p${gameState.activePlayer}-card`).classList.add('active');
 
