@@ -476,28 +476,27 @@
         .toggle-switch { display: flex; align-items: center; font-size: 0.78rem; cursor: pointer; color: #a3c1ad; text-transform: none; letter-spacing: 0; }
         .toggle-switch input { margin-right: 6px; cursor: pointer; }
 
-        /* FULL-SCREEN CINEMATIC MP4 OVERLAY */
-        #cinematic-overlay {
+        /* FULL-SCREEN GIF OVERLAY */
+        #gif-overlay {
             position: fixed;
             inset: 0;
             width: 100vw;
             height: 100vh;
             height: 100dvh;
-            background: #000000;
+            background: #000;
             display: none;
             justify-content: center;
             align-items: center;
             z-index: 9999;
             overflow: hidden;
         }
-        #cinematic-video {
-            display: none;
-            width: 100vw;
-            height: 100vh;
-            height: 100dvh;
-            object-fit: cover;
+        #gif-overlay img {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
         }
-        #skip-cinematic-btn {
+        #skip-gif-btn {
             position: absolute;
             top: max(16px, env(safe-area-inset-top));
             right: 16px;
@@ -506,7 +505,7 @@
             border-radius: 999px;
             border: 1px solid rgba(255, 255, 255, 0.28);
             background: rgba(15, 20, 30, 0.72);
-            color: #ffffff;
+            color: #fff;
             font-size: 0.78rem;
             font-weight: 700;
             cursor: pointer;
@@ -570,10 +569,10 @@
         <button class="start-btn" id="start-game-btn">START GAME</button>
     </div>
 
-    <!-- CINEMATIC MP4 OVERLAY -->
-    <div id="cinematic-overlay">
-        <video id="cinematic-video" playsinline muted preload="auto"></video>
-        <button id="skip-cinematic-btn" type="button">Tap to Skip</button>
+    <!-- FULL-SCREEN GIF OVERLAY -->
+    <div id="gif-overlay" aria-hidden="true">
+        <img id="gif-overlay-image" alt="Game animation">
+        <button id="skip-gif-btn" type="button">Tap to Skip</button>
     </div>
 
     <!-- TRANSPARENT 180 CELEBRATION OVERLAY -->
@@ -799,12 +798,6 @@
         const BOARD_SIZE = 680;
         const BOARD_HALF = BOARD_SIZE / 2;
         const ORBIT_CHORD_RADIUS = 285; // Extends past the 245 outer double wire
-
-        // The AI shot is the only cinematic MP4. The 180 and match-win
-        // celebrations are rendered by the game's built-in HTML/CSS overlays.
-        const CINEMATIC_CLIPS = {
-            aiTurn: 'takeshot.mp4'
-        };
 
         // Pacing & breathing-room timings (ms)
         const TIMING = {
@@ -2451,12 +2444,17 @@
                 document.getElementById('win-stats').innerText = `Finished in ${document.getElementById('timer-val').innerText}!`;
                 document.getElementById('turn-status-text').innerText = `🏆 CHAMPION: ${winnerName.toUpperCase()}! 🏆`;
 
-                // No match-win MP4 is present in the project. Show the built-in
-                // winner overlay and confetti directly instead of requesting a missing file.
+                // Show the normal result card first, then play the appropriate
+                // AI/player reaction GIF over the result screen in 1-player mode.
                 winOverlayTimeout = setTimeout(() => {
                     document.getElementById('win-overlay').classList.add('show');
                     playSound('win');
                     launchWinConfetti();
+
+                    if (gameState.mode === '1p') {
+                        const resultGif = currentP === 2 ? 'winner.gif' : 'lost.gif';
+                        setTimeout(() => playGameGif(resultGif, null, 4500), 900);
+                    }
                 }, 2500);
 
                 gameState.isAnimating = false;
@@ -2589,102 +2587,55 @@
         }
 
         /**
-         * Plays a hardware-accelerated .mp4 video clip with tap-to-skip.
+         * Shows a GIF in the full-screen overlay. The completion callback runs
+         * when the GIF is skipped, finishes its display window, or fails to load.
          */
-        function playCinematicVideo(videoSrc, onComplete) {
-            const overlay = document.getElementById('cinematic-overlay');
-            const video = document.getElementById('cinematic-video');
-            const skipBtn = document.getElementById('skip-cinematic-btn');
+        function playGameGif(gifSrc, onComplete, displayMs = 0) {
+            const overlay = document.getElementById('gif-overlay');
+            const image = document.getElementById('gif-overlay-image');
+            const skipBtn = document.getElementById('skip-gif-btn');
 
-            if (!videoSrc || !overlay || !video) {
+            if (!gifSrc || !overlay || !image) {
                 if (typeof onComplete === 'function') onComplete();
                 return;
             }
 
             let done = false;
-            let playbackStarted = false;
-            let loadTimeout = null;
-
+            let displayTimeout = null;
             const cleanup = () => {
-                if (loadTimeout) clearTimeout(loadTimeout);
-                video.removeEventListener('canplay', startPlayback);
-                video.removeEventListener('loadeddata', startPlayback);
-                video.removeEventListener('ended', onEnded);
-                video.removeEventListener('error', onError);
+                if (displayTimeout) clearTimeout(displayTimeout);
                 skipBtn?.removeEventListener('click', onSkip);
                 overlay.removeEventListener('click', onSkip);
+                image.removeEventListener('error', onError);
             };
-
             const finish = () => {
                 if (done) return;
                 done = true;
                 cleanup();
-                video.pause();
-                video.removeAttribute('src');
-                video.load();
-                video.style.display = 'none';
                 overlay.style.display = 'none';
+                image.removeAttribute('src');
                 if (typeof onComplete === 'function') onComplete();
             };
-
-            const onEnded = () => finish();
-            const onSkip = (e) => {
-                e.stopPropagation();
+            const onSkip = (event) => {
+                event.stopPropagation();
                 finish();
             };
-            const onError = () => {
-                // A missing/unsupported clip must never block the next turn or celebration.
-                finish();
-            };
+            const onError = () => finish();
 
-            const startPlayback = () => {
-                if (done || playbackStarted || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
-                playbackStarted = true;
-                // The timeout is only a loading watchdog. Do not stop a clip after
-                // four seconds once playback has successfully started.
-                if (loadTimeout) {
-                    clearTimeout(loadTimeout);
-                    loadTimeout = null;
-                }
-                const playPromise = video.play();
-                if (playPromise && typeof playPromise.catch === 'function') {
-                    playPromise.catch(() => {
-                        // Some Android WebViews block programmatic playback. Continue the game cleanly.
-                        onError();
-                    });
-                }
-            };
-
-            video.style.display = 'block';
-            overlay.style.display = 'flex';
-            video.pause();
-            video.muted = true;
-            video.defaultMuted = true;
-            video.playsInline = true;
-            video.setAttribute('muted', '');
-            video.setAttribute('playsinline', '');
-            video.setAttribute('webkit-playsinline', '');
-            video.preload = 'auto';
-
-            video.addEventListener('canplay', startPlayback);
-            video.addEventListener('loadeddata', startPlayback);
-            video.addEventListener('ended', onEnded, { once: true });
-            video.addEventListener('error', onError, { once: true });
+            image.addEventListener('error', onError, { once: true });
             skipBtn?.addEventListener('click', onSkip, { once: true });
             overlay.addEventListener('click', onSkip, { once: true });
+            overlay.style.display = 'flex';
+            image.src = gifSrc;
 
-            // Allow slower Android devices time to prepare the MP4, but never
-            // let a loading failure block the game indefinitely.
-            loadTimeout = setTimeout(onError, 12000);
-            video.src = videoSrc;
-            video.load();
+            if (displayMs > 0) displayTimeout = setTimeout(finish, displayMs);
         }
 
         function startAITurn() {
             if (gameState.won || gameState.activePlayer !== 2) return;
             document.getElementById('turn-status-text').innerText = `${gameState.p2Name} is stepping up...`;
 
-            playCinematicVideo(CINEMATIC_CLIPS.aiTurn, () => {
+            playGameGif('take%20shot.gif', () => {
                 if (!gameState.won && gameState.activePlayer === 2) {
                     triggerAITurn();
                 }
