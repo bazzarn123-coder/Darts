@@ -2557,6 +2557,7 @@
 
                 const winnerName = currentP === 1 ? gameState.p1Name : gameState.p2Name;
                 gameState.legsWon[currentP] = (gameState.legsWon[currentP] || 0) + 1;
+                updateUI(); // Refresh the leg counter immediately on the result screen.
                 const legsScore = `${gameState.legsWon[1]}–${gameState.legsWon[2]}`;
                 const matchComplete = gameState.legsWon[currentP] >= gameState.legsToWin;
                 if (matchComplete) gameState.matchWinner = currentP;
