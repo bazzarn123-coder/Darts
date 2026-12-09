@@ -496,6 +496,53 @@
             height: 100%;
             object-fit: contain;
         }
+        #gif-overlay.player-win-celebration {
+            background: rgba(0, 0, 0, 0.28);
+        }
+        #gif-overlay.player-win-celebration #gif-overlay-image {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+        }
+        #player-win-message {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 8px;
+            padding: 24px;
+            text-align: center;
+            pointer-events: none;
+            background: rgba(0, 0, 0, 0.16);
+        }
+        #gif-overlay.player-win-celebration #player-win-message {
+            display: flex;
+        }
+        #player-win-message .winner-symbol {
+            color: rgba(255, 215, 0, 0.88);
+            font-size: clamp(4.5rem, 19vw, 9rem);
+            line-height: 1;
+            text-shadow: 0 4px 22px rgba(0, 0, 0, 0.85);
+        }
+        #player-win-message .winner-word {
+            color: rgba(255, 215, 0, 0.94);
+            font-size: clamp(2.5rem, 11vw, 5.5rem);
+            font-weight: 1000;
+            letter-spacing: 0.08em;
+            line-height: 1;
+            text-shadow: 0 4px 18px rgba(0, 0, 0, 0.95);
+        }
+        #player-win-message .ai-loses-word {
+            margin-top: 10px;
+            color: rgba(255, 255, 255, 0.96);
+            font-size: clamp(1.8rem, 8vw, 3.8rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-shadow: 0 3px 16px rgba(0, 0, 0, 0.98);
+        }
         #skip-gif-btn {
             position: absolute;
             top: max(16px, env(safe-area-inset-top));
@@ -572,6 +619,11 @@
     <!-- FULL-SCREEN GIF OVERLAY -->
     <div id="gif-overlay" aria-hidden="true">
         <img id="gif-overlay-image" alt="Game animation">
+        <div id="player-win-message" aria-hidden="true">
+            <div class="winner-symbol">🏆</div>
+            <div class="winner-word">WINNER</div>
+            <div class="ai-loses-word">AI LOSES</div>
+        </div>
         <button id="skip-gif-btn" type="button">Tap to Skip</button>
     </div>
 
@@ -2452,8 +2504,11 @@
                     launchWinConfetti();
 
                     if (gameState.mode === '1p') {
-                        const resultGif = currentP === 2 ? 'winner.gif' : 'lost.gif';
-                        setTimeout(() => playGameGif(resultGif, null, 4500), 900);
+                        const aiWon = currentP === 2;
+                        const resultGif = aiWon ? 'winner.gif' : 'lost.gif';
+                        // When the player wins, keep the AI's head-shaking GIF visible
+                        // behind a translucent trophy/WINNER title and the AI LOSES caption.
+                        setTimeout(() => playGameGif(resultGif, null, 6000, !aiWon), 900);
                     }
                 }, 2500);
 
@@ -2590,7 +2645,7 @@
          * Shows a GIF in the full-screen overlay. The completion callback runs
          * when the GIF is skipped, finishes its display window, or fails to load.
          */
-        function playGameGif(gifSrc, onComplete, displayMs = 0) {
+        function playGameGif(gifSrc, onComplete, displayMs = 0, showPlayerWinMessage = false) {
             const overlay = document.getElementById('gif-overlay');
             const image = document.getElementById('gif-overlay-image');
             const skipBtn = document.getElementById('skip-gif-btn');
@@ -2613,6 +2668,7 @@
                 done = true;
                 cleanup();
                 overlay.style.display = 'none';
+                overlay.classList.remove('player-win-celebration');
                 image.removeAttribute('src');
                 if (typeof onComplete === 'function') onComplete();
             };
@@ -2625,6 +2681,7 @@
             image.addEventListener('error', onError, { once: true });
             skipBtn?.addEventListener('click', onSkip, { once: true });
             overlay.addEventListener('click', onSkip, { once: true });
+            overlay.classList.toggle('player-win-celebration', showPlayerWinMessage);
             overlay.style.display = 'flex';
             image.src = gifSrc;
 
