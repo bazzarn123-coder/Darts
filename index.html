@@ -2601,15 +2601,28 @@
             }
 
             let done = false;
+            let playbackStarted = false;
+            let loadTimeout = null;
+
+            const cleanup = () => {
+                if (loadTimeout) clearTimeout(loadTimeout);
+                video.removeEventListener('canplay', startPlayback);
+                video.removeEventListener('loadeddata', startPlayback);
+                video.removeEventListener('ended', onEnded);
+                video.removeEventListener('error', onError);
+                skipBtn?.removeEventListener('click', onSkip);
+                overlay.removeEventListener('click', onSkip);
+            };
+
             const finish = () => {
                 if (done) return;
                 done = true;
+                cleanup();
                 video.pause();
                 video.removeAttribute('src');
                 video.load();
                 video.style.display = 'none';
                 overlay.style.display = 'none';
-                cleanup();
                 if (typeof onComplete === 'function') onComplete();
             };
 
@@ -2619,37 +2632,41 @@
                 finish();
             };
             const onError = () => {
-                if (done) return;
-                done = true;
-                video.style.display = 'none';
-                overlay.style.display = 'none';
-                cleanup();
-                if (typeof onComplete === 'function') onComplete();
+                // A missing/unsupported clip must never block the next turn or celebration.
+                finish();
             };
 
-            function cleanup() {
-                video.removeEventListener('ended', onEnded);
-                video.removeEventListener('error', onError);
-                skipBtn?.removeEventListener('click', onSkip);
-                overlay.removeEventListener('click', onSkip);
-            }
+            const startPlayback = () => {
+                if (done || playbackStarted || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
+                playbackStarted = true;
+                video.play().catch(() => {
+                    // Some Android WebViews block programmatic playback. Continue the game cleanly.
+                    onError();
+                });
+            };
 
             video.style.display = 'block';
             overlay.style.display = 'flex';
-
-            video.src = videoSrc;
+            video.pause();
             video.muted = true;
-            video.currentTime = 0;
+            video.defaultMuted = true;
+            video.playsInline = true;
+            video.setAttribute('muted', '');
+            video.setAttribute('playsinline', '');
+            video.setAttribute('webkit-playsinline', '');
+            video.preload = 'auto';
 
+            video.addEventListener('canplay', startPlayback);
+            video.addEventListener('loadeddata', startPlayback);
             video.addEventListener('ended', onEnded, { once: true });
             video.addEventListener('error', onError, { once: true });
             skipBtn?.addEventListener('click', onSkip, { once: true });
             overlay.addEventListener('click', onSkip, { once: true });
 
-            const p = video.play();
-            if (p && typeof p.catch === 'function') {
-                p.catch(onError);
-            }
+            // Avoid leaving the game stuck if a device never reports that the clip is ready.
+            loadTimeout = setTimeout(onError, 10000);
+            video.src = videoSrc;
+            video.load();
         }
 
         function startAITurn() {
