@@ -1662,11 +1662,25 @@
 
         function startGame() {
             requestAppFullscreen();
+            // Cancel any result animation or pending end-of-game work from the previous game.
+            if (winOverlayTimeout) {
+                clearTimeout(winOverlayTimeout);
+                winOverlayTimeout = null;
+            }
+            stopGameGif();
+            if (confettiAnimId) {
+                cancelAnimationFrame(confettiAnimId);
+                confettiAnimId = null;
+            }
             hide180Celebration();
             resetWinCamera();
             document.getElementById('splash-screen').classList.add('hidden');
             document.getElementById('win-overlay').classList.remove('show');
-            document.getElementById('cinematic-overlay').style.display = 'none';
+            const confettiCanvas = document.getElementById('confetti-canvas');
+            if (confettiCanvas) {
+                const confettiCtx = confettiCanvas.getContext('2d');
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
             
             gameState.won = false;
             gameState.winningShot = null;
@@ -2645,7 +2659,53 @@
          * Shows a GIF in the full-screen overlay. The completion callback runs
          * when the GIF is skipped, finishes its display window, or fails to load.
          */
-        function playGameGif(gifSrc, onComplete, displayMs = 0, showPlayerWinMessage = false) {
+        let activeGifPlaybackId = 0;
+        let activeGifObjectUrl = null;
+        let activeGifFinish = null;
+
+        // Remove the GIF application-extension loop block. Without a Netscape/
+        // AnimExts loop extension, browsers play the GIF once and hold its last frame.
+        function makeGifPlayOnce(buffer) {
+            const bytes = new Uint8Array(buffer);
+            const signatures = ['NETSCAPE2.0', 'ANIMEXTS1.0'];
+            for (let i = 0; i < bytes.length - 20; i++) {
+                if (bytes[i] !== 0x21 || bytes[i + 1] !== 0xFF || bytes[i + 2] !== 0x0B) continue;
+                const signature = String.fromCharCode(...bytes.slice(i + 3, i + 14));
+                if (!signatures.includes(signature)) continue;
+                let end = i + 14;
+                while (end < bytes.length) {
+                    const blockSize = bytes[end++];
+                    if (blockSize === 0) break;
+                    end += blockSize;
+                }
+                if (end <= bytes.length) {
+                    const withoutLoop = new Uint8Array(bytes.length - (end - i));
+                    withoutLoop.set(bytes.slice(0, i), 0);
+                    withoutLoop.set(bytes.slice(end), i);
+                    return new Blob([withoutLoop], { type: 'image/gif' });
+                }
+            }
+            return new Blob([bytes], { type: 'image/gif' });
+        }
+
+        function stopGameGif() {
+            activeGifPlaybackId++;
+            if (activeGifFinish) activeGifFinish(false);
+            activeGifFinish = null;
+            const overlay = document.getElementById('gif-overlay');
+            const image = document.getElementById('gif-overlay-image');
+            if (overlay) {
+                overlay.style.display = 'none';
+                overlay.classList.remove('player-win-celebration');
+            }
+            if (image) image.removeAttribute('src');
+            if (activeGifObjectUrl) {
+                URL.revokeObjectURL(activeGifObjectUrl);
+                activeGifObjectUrl = null;
+            }
+        }
+
+        async function playGameGif(gifSrc, onComplete, displayMs = 0, showPlayerWinMessage = false) {
             const overlay = document.getElementById('gif-overlay');
             const image = document.getElementById('gif-overlay-image');
             const skipBtn = document.getElementById('skip-gif-btn');
@@ -2655,6 +2715,8 @@
                 return;
             }
 
+            stopGameGif();
+            const playbackId = activeGifPlaybackId;
             let done = false;
             let displayTimeout = null;
             const cleanup = () => {
@@ -2663,14 +2725,19 @@
                 overlay.removeEventListener('click', onSkip);
                 image.removeEventListener('error', onError);
             };
-            const finish = () => {
+            const finish = (runCallback = true) => {
                 if (done) return;
                 done = true;
                 cleanup();
                 overlay.style.display = 'none';
                 overlay.classList.remove('player-win-celebration');
                 image.removeAttribute('src');
-                if (typeof onComplete === 'function') onComplete();
+                if (activeGifObjectUrl) {
+                    URL.revokeObjectURL(activeGifObjectUrl);
+                    activeGifObjectUrl = null;
+                }
+                if (activeGifFinish === finish) activeGifFinish = null;
+                if (runCallback && typeof onComplete === 'function') onComplete();
             };
             const onSkip = (event) => {
                 event.stopPropagation();
@@ -2678,14 +2745,24 @@
             };
             const onError = () => finish();
 
+            activeGifFinish = finish;
             image.addEventListener('error', onError, { once: true });
             skipBtn?.addEventListener('click', onSkip, { once: true });
             overlay.addEventListener('click', onSkip, { once: true });
             overlay.classList.toggle('player-win-celebration', showPlayerWinMessage);
             overlay.style.display = 'flex';
-            image.src = gifSrc;
 
-            if (displayMs > 0) displayTimeout = setTimeout(finish, displayMs);
+            try {
+                const response = await fetch(gifSrc);
+                if (!response.ok) throw new Error('GIF request failed');
+                const blob = makeGifPlayOnce(await response.arrayBuffer());
+                if (playbackId !== activeGifPlaybackId || done) return;
+                activeGifObjectUrl = URL.createObjectURL(blob);
+                image.src = activeGifObjectUrl;
+                if (displayMs > 0) displayTimeout = setTimeout(finish, displayMs);
+            } catch (error) {
+                if (playbackId === activeGifPlaybackId) finish();
+            }
         }
 
         function startAITurn() {
